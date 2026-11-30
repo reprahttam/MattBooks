@@ -69,6 +69,10 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:14px;z-index:5}
 .modal .card{max-width:560px;width:100%;max-height:92vh;overflow:auto;margin:0}
 .hide{display:none!important}
+.shot{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.shot img{width:104px;height:138px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.shot b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:24px;display:block;white-space:nowrap}
+.ver{margin:14px 0 0;font-size:13px}
 .scroll{overflow-x:auto}
 @media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow div:last-child{grid-column:span 2}table{font-size:14px}.hm{display:none}}
 @media(prefers-reduced-motion:no-preference){.lcd .big{transition:opacity .3s}}
@@ -86,6 +90,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
       <div class="row"><button class="pri" id="lockBtn" type="submit">Unlock</button></div>
       <p class="msg" id="lockMsg"></p>
     </form>
+    <p class="note ver" id="verLock"></p>
   </div>
 </div>
 
@@ -112,6 +117,8 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 
     <form class="card" id="newForm">
       <h2>New month</h2>
+      <div class="row" style="margin:0 0 14px"><button type="button" class="pri" id="camBtn">Read meter from photo</button><span class="note">or type the reading below</span></div>
+      <div id="camOut" class="shot hide" style="margin:0 0 14px"><img id="camImg" alt="Meter photo"><div><span class="note">Read from photo</span><b id="camVal"></b><p class="note" id="camMsg" style="margin:4px 0 8px"></p><button type="button" id="camDrop">Remove photo</button></div></div>
       <div class="grid">
         <label>Meter reading now (kWh)<input id="nEnd" type="number" step="0.01" inputmode="decimal" required></label>
         <label>Previous reading<input id="nStart" type="number" step="0.01" inputmode="decimal" required></label>
@@ -154,6 +161,8 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
   </div>
   <label style="margin-top:10px">Note<input id="eNote"></label>
   <div class="calc" id="eCalc"></div>
+  <div id="ePhotoWrap" class="shot hide"><img id="ePhoto" alt="Meter photo"><div><span class="note">Meter photo, added with this invoice. It’s printed on the PDF.</span><div class="row"><button type="button" id="ePhotoDel">Remove photo</button></div></div></div>
+  <div class="row" id="ePhotoAddRow"><button type="button" id="ePhotoAdd">Add meter photo</button></div>
   <div class="row"><button class="pri" type="submit">Save changes</button><button type="button" id="ePdf">Download PDF</button><button type="button" id="eClose">Close</button><button type="button" class="danger" id="eDel">Delete</button></div>
   <p class="msg" id="invMsg"></p>
 </form></div>
@@ -194,16 +203,20 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
   <div class="grid"><label>New passphrase<input type="password" id="cp1" autocomplete="new-password"></label><label>Again<input type="password" id="cp2" autocomplete="new-password"></label></div>
   <div class="row"><button type="button" id="cpGo">Change passphrase</button></div>
   <p class="msg" id="dataMsg"></p>
+  <p class="note ver" id="verSet"></p>
 </form></div>
 
 <input type="file" id="xlsFile" accept=".xlsx,.xls,.xlsm" class="hide">
 <input type="file" id="bkFile" accept=".json" class="hide">
+<input type="file" id="camFile" accept="image/*" class="hide">
+<input type="file" id="ePhotoFile" accept="image/*" class="hide">
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
+const APP_VERSION='1.1',APP_DATE='30 Nov 2026';
 const ITER=600000,LS='ev-invoices-vault';
 const S={key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
 const gbp=n=>'£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -223,19 +236,27 @@ async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));con
 async function unseal(env,pass){const salt=unb64(env.salt);const key=await deriveKey(pass,salt,env.iter);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv)},key,unb64(env.ct));return{key,salt,iter:env.iter,data:JSON.parse(dec.decode(pt))}}
 
 /* ---------- storage: encrypted blob only, kept in this browser ---------- */
+/* IndexedDB holds the scrambled data (room for meter photos); older versions used localStorage */
+const IDB={db:null,
+  open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('ev-invoices',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
 let saving=Promise.resolve();
 function persist(){
   saving=saving.then(async()=>{
     const env=await seal(S.data);S.env=env;
-    localStorage.setItem(LS,JSON.stringify(env));
-  }).catch(()=>toast('Could not save. Your browser may be full or in private mode.','err'));
+    try{await IDB.set(LS,env);try{localStorage.removeItem(LS)}catch(e){}}
+    catch(e){localStorage.setItem(LS,JSON.stringify(env))}
+  }).catch(()=>toast('Could not save. Your phone may be out of space, or this is a private browsing window.','err'));
   return saving;
 }
 function toast(t,cls){const m=$('newMsg');m.textContent=t;m.className='msg '+(cls||'ok');clearTimeout(toast.t);toast.t=setTimeout(()=>{m.textContent=''},6000)}
 async function connect(){
   let env=null;
-  try{const l=localStorage.getItem(LS);if(l)env=JSON.parse(l)}catch(e){}
+  try{env=await IDB.get(LS)||null}catch(e){}
+  if(!env){try{const l=localStorage.getItem(LS);if(l)env=JSON.parse(l)}catch(e){}}
   S.env=env;showLock();
+  $('verLock').textContent='Version '+APP_VERSION+' · '+APP_DATE;
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
@@ -287,7 +308,7 @@ function render(){
   const d=new Date();
   $('nStart').value=last?last.end:'';$('nEnd').value='';$('nRate').value=S.data.settings.rate||0.075;
   $('nPeriod').value=last&&last.period?(()=>{let[yy,mm]=last.period.split('-').map(Number);mm++;if(mm>12){mm=1;yy++}return yy+'-'+pad(mm)})():d.getFullYear()+'-'+pad(d.getMonth()+1);$('nDate').value=today();$('nNo').value=nextNo();
-  calcNew();
+  calcNew();S.photo=null;$('camOut').classList.add('hide');$('camVal').textContent='';
   $('list').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+kwhOf(i).toFixed(2)+'</td><td class="n">'+gbp(amtOf(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
   const last12=inv.slice(-12),mx=Math.max(1,...last12.map(kwhOf));
   $('chartCard').classList.toggle('hide',!inv.length);
@@ -300,6 +321,7 @@ $('newForm').addEventListener('submit',async e=>{
   const i={id:crypto.randomUUID(),no:$('nNo').value.trim(),date:$('nDate').value,period:$('nPeriod').value,start:+$('nStart').value,end:+$('nEnd').value,rate:+$('nRate').value,status:'sent',note:''};
   if(i.end<=i.start){toast('The new reading should be higher than the previous one.','err');return}
   if(S.data.invoices.some(x=>x.no===i.no)){toast('Invoice '+i.no+' already exists.','err');return}
+  if(S.photo)i.photo=S.photo;
   S.data.invoices.push(i);await persist();render();toast('Saved '+i.no+' — '+gbp(amtOf(i))+'. Tap it below to download the PDF.');
 });
 
@@ -309,8 +331,9 @@ function openInv(id){
   const i=S.data.invoices.find(x=>x.id===id);if(!i)return;S.editing=id;
   $('invTitle').textContent='Invoice '+i.no;
   $('eNo').value=i.no;$('eDate').value=i.date;$('ePeriod').value=i.period;$('eStart').value=i.start;$('eEnd').value=i.end;$('eRate').value=i.rate;$('eStatus').value=i.status;$('eNote').value=i.note||'';
-  $('invMsg').textContent='';calcE();$('invModal').classList.remove('hide');
+  $('invMsg').textContent='';calcE();showEPhoto(i);$('invModal').classList.remove('hide');
 }
+function showEPhoto(i){const has=!!(i&&i.photo);$('ePhotoWrap').classList.toggle('hide',!has);$('ePhotoAddRow').classList.toggle('hide',has);if(has)$('ePhoto').src='data:image/jpeg;base64,'+i.photo.jpg}
 function readE(){return{no:$('eNo').value.trim(),date:$('eDate').value,period:$('ePeriod').value,start:+$('eStart').value,end:+$('eEnd').value,rate:+$('eRate').value,status:$('eStatus').value,note:$('eNote').value.trim()}}
 function calcE(){const i=readE();$('eCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))}
 ['eStart','eEnd','eRate'].forEach(id=>$(id).addEventListener('input',calcE));
@@ -345,14 +368,16 @@ class MiniPdf{
   text(s,x,y,o={}){s=this.enc(s);let X=pt(x);const w=this.width(s);if(o.align==='right')X-=w;else if(o.align==='center')X-=w/2;
     this.ops.push('BT /'+this.f+' '+this.sz+' Tf '+this.tc+' rg '+X.toFixed(2)+' '+(PH-pt(y)).toFixed(2)+' Td ('+s.replace(/[\\()]/g,'\\$&')+') Tj ET')}
   rect(x,y,w,h){this.ops.push(this.fc+' rg '+pt(x).toFixed(2)+' '+(PH-pt(y+h)).toFixed(2)+' '+pt(w).toFixed(2)+' '+pt(h).toFixed(2)+' re f')}
+  image(photo,x,y,wmm){const hmm=wmm*photo.h/photo.w;this.img=photo;this.ops.push('q '+pt(wmm).toFixed(2)+' 0 0 '+pt(hmm).toFixed(2)+' '+pt(x).toFixed(2)+' '+(PH-pt(y+hmm)).toFixed(2)+' cm /Im1 Do Q');return hmm}
   line(x1,y1,x2,y2){this.ops.push(this.dc+' RG 0.6 w '+pt(x1).toFixed(2)+' '+(PH-pt(y1)).toFixed(2)+' m '+pt(x2).toFixed(2)+' '+(PH-pt(y2)).toFixed(2)+' l S')}
   output(){
     const c=this.ops.join('\n');
     const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>'+(this.img?' /XObject << /Im1 7 0 R >>':'')+' >> /Contents 6 0 R >>',
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
       '<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream'];
+    if(this.img){const bin=atob(this.img.jpg);objs.push('<< /Type /XObject /Subtype /Image /Width '+this.img.w+' /Height '+this.img.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream')}
     let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
     objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
     const xref=out.length;
@@ -415,6 +440,7 @@ $('ePdf').addEventListener('click',async()=>{
   doc.text('Subtotal',152,y,{align:'right'});doc.text(gbp(amtOf(i)),R-3,y,{align:'right'});y+=8;
   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOTAL',152,y,{align:'right'});doc.text(gbp(amtOf(i)),R-3,y,{align:'right'});
   if(i.status==='paid'){doc.setFontSize(11);doc.setTextColor(29,122,60);doc.text('Paid in full - thank you',L+3,y);doc.setTextColor(20,20,20)}
+  if(i.photo){y+=16;doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(90,110,110);doc.text('METER READING PHOTO'+(i.photo.taken?' - '+fmtDate(i.photo.taken):''),L,y);doc.setTextColor(20,20,20);const wmm=Math.min(48,72*i.photo.w/i.photo.h);doc.image(i.photo,L,y+3,wmm)}
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Thank you for your business!',L,262);
   doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text('If you have any questions about this invoice, please contact',105,272,{align:'center'});if(st.contact)doc.text(st.contact,105,277,{align:'center'});
   await save(i.no+' EV charge '+perLabel(i.period)+'.pdf',doc.output('arraybuffer'),m);
@@ -487,6 +513,7 @@ $('setBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
   $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
   $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup)+'.':'You haven’t made a backup yet.');
+  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: read the meter from a photo, and the meter photo is printed on the invoice.';
   $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
 });
 $('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));
@@ -507,6 +534,163 @@ async function deriveKeyFor(env){if(env.salt===b64(S.salt))return S.key;throw 0}
 $('cpGo').addEventListener('click',async()=>{const a=$('cp1').value,b=$('cp2').value,m=$('dataMsg');
   if(a.length<8){m.className='msg err';m.textContent='Use at least 8 characters.';return}if(a!==b){m.className='msg err';m.textContent='The two don’t match.';return}
   S.salt=crypto.getRandomValues(new Uint8Array(16));S.iter=ITER;S.key=await deriveKey(a,S.salt,ITER);await persist();$('cp1').value='';$('cp2').value='';m.className='msg ok';m.textContent='Passphrase changed. Older backups still open with the old one.'});
+
+/* ---------- meter photos ---------- */
+async function loadPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{const img=new Image();img.src=url;await img.decode();
+    const draw=(max)=>{const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,c.width,c.height);return c};
+    const keep=draw(900);const jpg=keep.toDataURL('image/jpeg',0.72);
+    return{read:draw(1600),photo:{jpg:jpg.split(',')[1],w:keep.width,h:keep.height,taken:today()},src:jpg};
+  }finally{URL.revokeObjectURL(url)}
+}
+$('camBtn').addEventListener('click',()=>{$('camFile').value='';$('camFile').click()});
+$('camFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('camOut').classList.remove('hide');$('camVal').textContent='Reading…';$('camMsg').textContent='';
+  let p;try{p=await loadPhoto(f)}catch(err){$('camVal').textContent='Couldn’t open that photo';$('camMsg').textContent='Try taking it again.';return}
+  S.photo=p.photo;$('camImg').src=p.src;
+  await new Promise(r=>setTimeout(r,30));
+  const cv=p.read;const res=readMeter(cv.getContext('2d').getImageData(0,0,cv.width,cv.height));
+  const last=+$('nStart').value||0;
+  const fits=v=>v>=last&&(!last||v<=last+3000);
+  const pick=res.error?null:[res.value,...(res.alts||[])].find(fits);
+  if(pick!=null){
+    $('nEnd').value=pick.toFixed(2);calcNew();$('camVal').textContent=pick.toFixed(2)+' kWh';
+    $('camMsg').textContent='Check this matches the photo, then save. Wrong? Just change the reading below.';
+  }else{
+    $('nEnd').value='';calcNew();
+    $('camVal').textContent=res.error?'Couldn’t read it':res.value.toFixed(2)+'?';
+    $('camMsg').textContent=(res.error?res.error:'That doesn’t fit with the previous reading ('+last.toFixed(2)+').')+' Type the reading below — the photo will still be kept with the invoice.';
+    $('nEnd').focus();
+  }
+});
+$('camDrop').addEventListener('click',()=>{S.photo=null;$('camOut').classList.add('hide')});
+$('ePhotoAdd').addEventListener('click',()=>{$('ePhotoFile').value='';$('ePhotoFile').click()});
+$('ePhotoFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const i=S.data.invoices.find(x=>x.id===S.editing);if(!i)return;
+  try{const p=await loadPhoto(f);i.photo=p.photo;await persist();showEPhoto(i);$('invMsg').className='msg ok';$('invMsg').textContent='Photo added.'}
+  catch(err){$('invMsg').className='msg err';$('invMsg').textContent='Couldn’t open that photo.'}
+});
+$('ePhotoDel').addEventListener('click',async()=>{const i=S.data.invoices.find(x=>x.id===S.editing);if(!i)return;delete i.photo;await persist();showEPhoto(i)});
+
+/* ---------- meter photo reader ----------
+   Meter photo reader: finds the backlit LCD, straightens it and reads the 7-segment digits.
+   Works on {width,height,data} RGBA pixel data (canvas ImageData). */
+function readMeter(img){
+  const W=img.width,H=img.height,D=img.data;
+  // even out exposure: scale so the brightest pixels sit near white
+  const hist=new Int32Array(256);for(let i=0;i<D.length;i+=16)hist[Math.max(D[i],D[i+1],D[i+2])]++;
+  let tot=0;for(const v of hist)tot+=v;let acc=0,p98=255;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>tot*0.02){p98=v;break}}
+  const k=Math.min(4,235/Math.max(40,p98));
+  // 1. find the lit display: bright, clearly blue pixels
+  const isLcd=(i)=>{const r=D[i]*k,g=D[i+1]*k,b=D[i+2]*k;return b>160&&b-r>40&&g-r>15};
+  const colC=new Int32Array(W),rowC=new Int32Array(H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(isLcd((y*W+x)*4)){colC[x]++;rowC[y]++}}
+  const span=(arr,frac)=>{let m=0;for(const v of arr)m=Math.max(m,v);if(m<8)return null;
+    let best=null,s=-1;for(let i=0;i<=arr.length;i++){const on=i<arr.length&&arr[i]>m*frac;if(on&&s<0)s=i;if(!on&&s>=0){if(!best||i-s>best[1]-best[0])best=[s,i];s=-1}}return best};
+  const xs=span(colC,0.25),ys=span(rowC,0.25);if(!xs||!ys)return{error:'Couldn’t find the meter display in the photo.'};
+  const bw=xs[1]-xs[0],bh=ys[1]-ys[0];if(Math.min(bw,bh)<30)return{error:'The display is too small in the photo — move a bit closer.'};
+  // 2. luminance crop with a little padding, scaled to a working size
+  const pad=0.12,x0=Math.max(0,Math.round(xs[0]-bw*pad)),x1=Math.min(W,Math.round(xs[1]+bw*pad)),y0=Math.max(0,Math.round(ys[0]-bh*pad)),y1=Math.min(H,Math.round(ys[1]+bh*pad));
+  const sc=Math.min(3,Math.max(0.5,360/Math.max(x1-x0,y1-y0)));
+  const cw=Math.round((x1-x0)*sc),ch=Math.round((y1-y0)*sc);const L=new Float32Array(cw*ch);
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const sx=Math.min(W-1,Math.round(x0+x/sc)),sy=Math.min(H-1,Math.round(y0+y/sc));const i=(sy*W+sx)*4;
+    const r=D[i]*k,g=D[i+1]*k,b=D[i+2]*k;
+    // only the blue display counts; the grey panel around it is treated as background
+    L[y*cw+x]=(b-r>25)?0.3*r+0.59*g+0.11*b:255}
+  const tall=bh>bw;const cands=[];
+  for(const q of (tall?[90,270]:[0,180]))for(const a of [0,-3,3,-6,6,-9,9,-12,12]){
+    const R=turn(L,cw,ch,q+a);const res=decode(R.data,R.w,R.h);if(res){res.angle=a;res.q=q;cands.push(res)}}
+  if(!cands.length)return{error:'Couldn’t make out the digits. Try again with less glare, straight on.'};
+  // which way up: the orientation whose best few angles read most cleanly
+  const byQ={};for(const c of cands)(byQ[c.q]=byQ[c.q]||[]).push(c.score);
+  const qScore=q=>byQ[q].sort((p,r)=>r-p).slice(0,3).reduce((p,r)=>p+r,0);
+  const bestQ=Object.keys(byQ).sort((p,r)=>qScore(r)-qScore(p))[0];
+  const pool=cands.filter(c=>String(c.q)===bestQ);
+  // vote: the reading that most angles agree on, weighted by how cleanly it read
+  const votes={};for(const c of pool){votes[c.digits]=(votes[c.digits]||0)+c.score}
+  const bestDigits=Object.keys(votes).sort((p,r)=>votes[r]-votes[p])[0];
+  const r=pool.filter(c=>c.digits===bestDigits).sort((p,q2)=>q2.score-p.score)[0];
+  const total=Object.values(votes).reduce((p,q2)=>p+q2,0);r.agree=votes[bestDigits]/total;
+  // other readings the angles came up with, best first, for a sense check against last month
+  r.alts=Object.keys(votes).sort((p,q2)=>votes[q2]-votes[p]).map(d=>pool.find(c=>c.digits===d).value);
+  return r;
+}
+function turn(L,w,h,deg){ // rotate clockwise by deg, filling the outside with background
+  const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  const nw=Math.round(Math.abs(w*c)+Math.abs(h*s)),nh=Math.round(Math.abs(w*s)+Math.abs(h*c));
+  const o=new Float32Array(nw*nh),cx=w/2,cy=h/2,ncx=nw/2,ncy=nh/2;
+  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const dx=x-ncx,dy=y-ncy;const sx=Math.round(c*dx+s*dy+cx),sy=Math.round(-s*dx+c*dy+cy);
+    o[y*nw+x]=(sx>=0&&sx<w&&sy>=0&&sy<h)?L[sy*w+sx]:255}
+  return{data:o,w:nw,h:nh};
+}
+const SEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+function decode(L,w,h){
+  // trim a margin so the display's frame isn't read as ink
+  const mx=1,my=1;
+  // threshold: halfway between the bright background and the darkest ink
+  const vals=[];for(let y=my;y<h-my;y+=2)for(let x=mx;x<w-mx;x+=2){const v=L[y*w+x];if(v<254)vals.push(v)}if(vals.length<50)return null;vals.sort((a,b)=>a-b);
+  const bg=vals[Math.floor(vals.length*0.6)],dark=vals[Math.floor(vals.length*0.01)];
+  if(bg-dark<40)return null;
+  const t=dark+(bg-dark)*0.5;
+  const ink=new Uint8Array(w*h);for(let y=my;y<h-my;y++)for(let x=mx;x<w-mx;x++)ink[y*w+x]=L[y*w+x]<t?1:0;
+  // wipe long straight lines (the edge of the display window), which digits never make
+  for(let y=0;y<h;y++){let c=0;for(let x=0;x<w;x++)c+=ink[y*w+x];if(c>w*0.5)for(let x=0;x<w;x++)ink[y*w+x]=0}
+  for(let x=0;x<w;x++){let c=0;for(let y=0;y<h;y++)c+=ink[y*w+x];if(c>h*0.8)for(let y=0;y<h;y++)ink[y*w+x]=0}
+  // rows that hold the digits
+  const rowC=new Int32Array(h);for(let y=0;y<h;y++){let c=0;for(let x=0;x<w;x++)c+=ink[y*w+x];rowC[y]=c}
+  let rmax=0;for(const v of rowC)rmax=Math.max(rmax,v);if(rmax<3)return null;
+  let ty=-1,by=-1;for(let y=0;y<h;y++)if(rowC[y]>rmax*0.12){if(ty<0)ty=y;by=y}
+  const dh=by-ty+1;if(dh<10)return null;
+  // 3. slant: pick the shear that makes the column profile sharpest
+  let best={s:0,v:-1,col:null};
+  for(let s=-0.35;s<=0.351;s+=0.025){
+    const col=new Float32Array(w);
+    for(let y=ty;y<=by;y++){const off=s*(y-(ty+by)/2);for(let x=0;x<w;x++)if(ink[y*w+x]){const nx=Math.round(x+off);if(nx>=0&&nx<w)col[nx]++}}
+    let v=0;for(const c of col)v+=c*c;if(v>best.v)best={s,v,col};
+  }
+  const sh=best.s,col=best.col;
+  const at=(x,y)=>{const sx=Math.round(x-sh*(y-(ty+by)/2));return sx>=0&&sx<w?ink[y*w+sx]:0};
+  // 4. split into characters by empty columns
+  const runs=[];let s=-1;const minC=Math.max(1,dh*0.04);
+  for(let x=0;x<=w;x++){const on=x<w&&col[x]>=minC;if(on&&s<0)s=x;if(!on&&s>=0){runs.push([s,x]);s=-1}}
+  if(!runs.length)return null;
+  // vertical extent of each run decides digit vs decimal point
+  const chars=runs.map(([a,b])=>{let top=h,bot=-1,n=0;for(let y=ty;y<=by;y++)for(let x=a;x<b;x++)if(at(x,y)){n++;if(y<top)top=y;if(y>bot)bot=y}return{a,b,top,bot,n}}).filter(c=>c.n>2);
+  const tall=chars.filter(c=>c.bot-c.top>dh*0.6);if(!tall.length)return null;
+  const widths=tall.map(c=>c.b-c.a).sort((p,q)=>p-q);const dw=widths[Math.floor(widths.length*0.75)];
+  const hs=tall.map(c=>c.bot-c.top).sort((p,q)=>p-q),mh=hs[Math.floor(hs.length/2)];
+  const keep=chars.filter(c=>c.bot-c.top<dh*0.3||(c.bot-c.top>=mh*0.8&&c.bot-c.top<=mh*1.25));
+  // the main group: characters no further apart than about one digit width
+  let groups=[[]];for(const c of keep){const g=groups[groups.length-1];if(g.length&&c.a-g[g.length-1].b>dw*1.2)groups.push([c]);else g.push(c)}
+  const main=groups.sort((p,q)=>q.filter(c=>c.bot-c.top>dh*0.6).length-p.filter(c=>c.bot-c.top>dh*0.6).length)[0];
+  let out='',score=0,dot=-1;
+  for(const c of main){
+    if(c.bot-c.top<dh*0.3){if(c.top>ty+dh*0.6&&out.length)dot=out.length;continue}
+    if(c.bot-c.top<=dh*0.6)continue;
+    let a=c.a,b=c.b;
+    if(b-a<dw*0.5){a=b-dw} // narrow → a '1' sits on the right of its cell
+    const ch=c.bot-c.top+1;
+    // a segment counts by its best line through the band, so thin and thick strokes score alike
+    const X=u=>Math.round(a+(b-a)*u),Y=v=>Math.round(c.top+ch*v);
+    const hz=(u0,u1,v0,v1)=>{let best=0;for(let y=Y(v0);y<Y(v1);y++){let n=0,on=0;for(let x=X(u0);x<X(u1);x++){n++;on+=at(x,y)}if(n)best=Math.max(best,on/n)}return best};
+    const vt=(u0,u1,v0,v1)=>{let best=0;for(let x=X(u0);x<X(u1);x++){let n=0,on=0;for(let y=Y(v0);y<Y(v1);y++){n++;on+=at(x,y)}if(n)best=Math.max(best,on/n)}return best};
+    const f={a:hz(.25,.75,0,.16),b:vt(.68,1,.12,.44),c:vt(.68,1,.56,.88),d:hz(.25,.75,.84,1),e:vt(0,.32,.56,.88),f:vt(0,.32,.12,.44),g:hz(.25,.75,.4,.6)};
+    const mxf=Math.max(...Object.values(f));if(mxf<0.15)continue;
+    // soft match: how far each segment is from fully on / fully off
+    const lvl=k=>Math.min(1,f[k]/(mxf*0.6));
+    let bestD=null,bestCost=99;
+    for(const d in SEG){let cost=0;for(const k of 'abcdefg')cost+=SEG[d].includes(k)?1-lvl(k):lvl(k);if(cost<bestCost){bestCost=cost;bestD=d}}
+    if(bestCost>1.8)return null;
+    out+=bestD;score+=1-bestCost/2;
+  }
+  if(out.length<3)return null;
+  const digits=out;
+  const decimals=(dot>0&&out.length-dot>=1&&out.length-dot<=3)?out.length-dot:2;
+  const value=+(out.slice(0,out.length-decimals)+'.'+out.slice(out.length-decimals));
+  return{value,digits,score:score-(dot>0?0:0.1),slant:sh};
+}
 
 connect();
 }
