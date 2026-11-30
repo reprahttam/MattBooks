@@ -115,7 +115,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
   <div class="top">
     <div class="bar"><h1>MattBooks</h1>
       <div class="row" style="margin:0"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
-    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sv" id="tabSv">Services</button><button type="button" role="tab" data-tab="ev" id="tabEv">EV charging</button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sv" id="tabSv">Services</button><button type="button" role="tab" data-tab="ev" id="tabEv">EV</button></div>
     <div class="meter" id="svTop">
       <div class="lcd"><div class="lab" id="svTyLab">This tax year · invoiced</div><div class="big" id="svTyNet">£0.00</div></div>
       <div class="mrow">
@@ -319,7 +319,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 <!-- Settings -->
 <div class="modal hide" id="setModal"><form class="card" id="setForm">
   <h2>Settings</h2>
-  <p class="note">These are the details printed on your EV charging invoices. Service invoice details are in the Services tab.</p>
+  <p class="note">These are the details printed on your EV charging invoices. Service invoice details are in the Services tab; these are for the EV tab.</p>
   <label>Your name / business<input id="sFromName"></label>
   <label style="margin-top:10px">Your address and phone (one per line)<textarea id="sFromLines"></textarea></label>
   <label style="margin-top:10px">Bill to<input id="sToName"></label>
@@ -358,7 +358,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
-const APP_VERSION='2.0',APP_DATE='30 Nov 2026';
+const APP_VERSION='2.1',APP_DATE='30 Nov 2026';
 const ITER=600000,LS='ev-invoices-vault';
 const S={tab:(()=>{try{return localStorage.getItem('mb-tab')||'sv'}catch(e){return'sv'}})(),key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
 const gbp=n=>{const v=Math.round(n*100)/100;return(v<0?'-£':'£')+Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
@@ -667,7 +667,7 @@ $('setBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
   $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
   $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
-  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: the Services section – monthly service invoices filled from the Site Diary, PAYE added automatically, receipt photos, tax-year and per-customer totals.';
+  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: tabs renamed Services and EV.';
   $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
 });
 $('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));

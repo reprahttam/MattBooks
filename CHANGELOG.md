@@ -1,5 +1,8 @@
 # MattBooks – version history
 
+## 2.1 – 30 Nov 2026
+- Tabs renamed to Services and EV.
+
 ## 2.0 – 30 Nov 2026
 - App renamed MattBooks, with two sections: Services and EV charging.
 - Services: monthly service invoices with work, materials/extras and deductions; PAYE added automatically to each new invoice.
