@@ -87,7 +87,8 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
     <form id="lockForm" class="hide">
       <label>Passphrase<input type="password" id="pass1" autocomplete="current-password" required></label>
       <label id="pass2wrap" class="hide" style="margin-top:10px">Type it again<input type="password" id="pass2" autocomplete="new-password"></label>
-      <div class="row"><button class="pri" id="lockBtn" type="submit">Unlock</button></div>
+      <div class="row"><button class="pri" id="lockBtn" type="submit">Unlock</button><button type="button" id="lockRestore" class="hide">Restore from backup file</button></div>
+      <p class="note hide" id="lockRestoreNote">Got a backup file? Type the passphrase you used for it above, then tap “Restore from backup file”.</p>
       <p class="msg" id="lockMsg"></p>
     </form>
     <p class="note ver" id="verLock"></p>
@@ -110,9 +111,16 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 
   <div class="wrap">
     <div class="card" id="emptyCard">
-      <h2>Bring in your spreadsheet</h2>
-      <p class="note">Pick your Excel invoice file and every month will be loaded in. You only need to do this once.</p>
+      <h2>Load your past invoices</h2>
+      <p class="note">One time only: pick your old Excel invoice file and every month is loaded in, marked as paid. This option disappears once your invoices are in.</p>
       <div class="row"><button class="pri imp" type="button">Import from Excel</button></div>
+    </div>
+
+    <div class="card hide" id="bkNudge">
+      <h2>Save a backup</h2>
+      <p class="note" id="bkNudgeText">Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.</p>
+      <div class="row"><button type="button" class="pri" id="bkNudgeBtn">Save backup now</button></div>
+      <p class="msg" id="bkNudgeMsg"></p>
     </div>
 
     <form class="card" id="newForm">
@@ -176,7 +184,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
     <tbody id="impRows"></tbody>
   </table></div>
   <div id="impWarn"></div>
-  <label class="row" style="color:var(--ink)"><input type="checkbox" id="impPaid" style="width:auto;min-height:0;margin:0"> These have all been paid</label>
+  <label class="row" style="color:var(--ink)"><input type="checkbox" id="impPaid" checked style="width:auto;min-height:0;margin:0"> These have all been paid</label>
   <div class="row"><button class="pri" id="impGo" type="button">Import ticked rows</button><button id="impCancel" type="button">Cancel</button></div>
 </div></div>
 
@@ -197,8 +205,13 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
   <p class="msg" id="setMsg"></p>
   <h2 style="margin-top:22px">Data</h2>
   <p class="note" id="storeNote"></p>
-  <div class="row"><button type="button" class="imp">Import from Excel</button><button type="button" id="bkSave">Download backup</button><button type="button" id="bkLoad">Restore backup</button></div>
+  <div class="row"><button type="button" class="pri" id="bkSave">Save a backup</button><button type="button" id="bkLoad">Restore backup</button></div>
   <label style="margin-top:10px">Backup’s passphrase (only if it’s different from today’s)<input type="password" id="bkPass" autocomplete="off"></label>
+  <h2 style="margin-top:22px">Invoices</h2>
+  <div class="row"><button type="button" id="allPaid">Mark every invoice as paid</button></div>
+  <h2 style="margin-top:22px">Updates</h2>
+  <p class="note">The app updates itself when you open it with signal. Never delete the home-screen icon to update: on an iPhone that deletes the app’s saved data too.</p>
+  <div class="row"><button type="button" id="updBtn">Check for updates</button></div>
   <h2 style="margin-top:22px">Change passphrase</h2>
   <div class="grid"><label>New passphrase<input type="password" id="cp1" autocomplete="new-password"></label><label>Again<input type="password" id="cp2" autocomplete="new-password"></label></div>
   <div class="row"><button type="button" id="cpGo">Change passphrase</button></div>
@@ -216,7 +229,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
-const APP_VERSION='1.1',APP_DATE='30 Nov 2026';
+const APP_VERSION='1.2',APP_DATE='30 Nov 2026';
 const ITER=600000,LS='ev-invoices-vault';
 const S={key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
 const gbp=n=>'£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -269,6 +282,7 @@ function showLock(msg){
   $('lockIntro').textContent=fresh?'Choose a passphrase. Everything is scrambled with it before it is saved, so nobody else can read it. If you forget it, the data can’t be recovered, so keep a backup.':'Enter your passphrase to unlock.';
   $('pass2wrap').classList.toggle('hide',!fresh);$('pass2').required=fresh;
   $('lockBtn').textContent=fresh?'Create and open':'Unlock';
+  $('lockRestore').classList.toggle('hide',!fresh);$('lockRestoreNote').classList.toggle('hide',!fresh);
   $('lockMsg').textContent=msg||'';$('lockMsg').className='msg';
   setTimeout(()=>$('pass1').focus(),50);
 }
@@ -300,6 +314,10 @@ function nextNo(){let max=0,pre='E',w=3;S.data.invoices.forEach(i=>{const m=/^(\
 function render(){
   const inv=sorted(),last=inv[inv.length-1];
   $('emptyCard').classList.toggle('hide',inv.length>0);
+  const lb=S.data.settings.lastBackup,newest=inv.reduce((m,i)=>Math.max(m,Date.parse(i.savedAt||0)||0),0);
+  const stale=inv.length>0&&(!lb||Date.parse(lb)<newest||Date.now()-Date.parse(lb)>35*86400000);
+  $('bkNudge').classList.toggle('hide',!stale);
+  $('bkNudgeText').textContent=lb?'Your last backup was '+fmtDate(lb.slice(0,10))+'. Save a fresh copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.':'Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.';
   $('lcdRead').textContent=last?last.end.toFixed(2).padStart(7,'0'):'0000.00';
   const y=String(new Date().getFullYear());
   $('mYear').textContent=gbp(inv.filter(i=>i.date.startsWith(y)).reduce((s,i)=>s+amtOf(i),0));
@@ -321,7 +339,7 @@ $('newForm').addEventListener('submit',async e=>{
   const i={id:crypto.randomUUID(),no:$('nNo').value.trim(),date:$('nDate').value,period:$('nPeriod').value,start:+$('nStart').value,end:+$('nEnd').value,rate:+$('nRate').value,status:'sent',note:''};
   if(i.end<=i.start){toast('The new reading should be higher than the previous one.','err');return}
   if(S.data.invoices.some(x=>x.no===i.no)){toast('Invoice '+i.no+' already exists.','err');return}
-  if(S.photo)i.photo=S.photo;
+  if(S.photo)i.photo=S.photo;i.savedAt=new Date().toISOString();
   S.data.invoices.push(i);await persist();render();toast('Saved '+i.no+' — '+gbp(amtOf(i))+'. Tap it below to download the PDF.');
 });
 
@@ -499,7 +517,7 @@ $('impRows').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=null
 $('impCancel').addEventListener('click',()=>$('impModal').classList.add('hide'));
 $('impGo').addEventListener('click',async()=>{
   const paid=$('impPaid').checked;let n=0;
-  S.imp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,start:r.start,end:r.end,rate:r.rate,status:paid?'paid':'sent',note:''};
+  S.imp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,start:r.start,end:r.end,rate:r.rate,status:paid?'paid':'sent',note:'',savedAt:new Date().toISOString()};
     const ex=S.data.invoices.findIndex(x=>x.no&&x.no===r.no);if(ex>=0){rec.id=S.data.invoices[ex].id;S.data.invoices[ex]=rec}else S.data.invoices.push(rec);n++});
   const st=S.data.settings,h=S.impHeader||{};
   ['fromName','toName','toId','contact'].forEach(k=>{if(!st[k]&&h[k])st[k]=h[k]});
@@ -512,24 +530,44 @@ $('impGo').addEventListener('click',async()=>{
 $('setBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
   $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
-  $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup)+'.':'You haven’t made a backup yet.');
-  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: read the meter from a photo, and the meter photo is printed on the invoice.';
+  $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
+  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: restore from a backup on a fresh install, backup reminders, mark all as paid, check for updates. The spreadsheet import now only appears on an empty app.';
   $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
 });
 $('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));
 $('setForm').addEventListener('submit',async e=>{e.preventDefault();const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   Object.assign(S.data.settings,{fromName:$('sFromName').value.trim(),fromLines:lines('sFromLines'),toName:$('sToName').value.trim(),toLines:lines('sToLines'),toId:$('sToId').value.trim(),rate:+$('sRate').value||0.075,terms:$('sTerms').value.trim(),contact:$('sContact').value.trim()});
   await persist();render();$('setMsg').className='msg ok';$('setMsg').textContent='Saved.'});
-$('bkSave').addEventListener('click',async()=>{const env=JSON.stringify(S.env);await save('ev-invoices-backup-'+today()+'.json',env,$('dataMsg'));if(/msg ok/.test($('dataMsg').className)){S.data.settings.lastBackup=today();await persist()}});
-$('bkLoad').addEventListener('click',()=>{$('bkFile').value='';$('bkFile').click()});
+async function backup(msgEl){await saving;const env=JSON.stringify(S.env);await save('ev-invoices-backup-'+today()+'.json',env,msgEl);
+  if(/msg ok/.test(msgEl.className)){S.data.settings.lastBackup=new Date().toISOString();await persist();render()}}
+$('bkSave').addEventListener('click',()=>backup($('dataMsg')));
+$('bkNudgeBtn').addEventListener('click',()=>backup($('bkNudgeMsg')));
+$('bkLoad').addEventListener('click',()=>{S.restoreFrom='settings';$('bkFile').value='';$('bkFile').click()});
+$('lockRestore').addEventListener('click',()=>{const m=$('lockMsg');if(!$('pass1').value){m.className='msg err';m.textContent='First type the passphrase you used for the backup.';return}S.restoreFrom='lock';$('bkFile').value='';$('bkFile').click()});
 $('bkFile').addEventListener('change',async e=>{
-  const f=e.target.files[0],m=$('dataMsg');if(!f)return;
+  const f=e.target.files[0];if(!f)return;
+  if(S.restoreFrom==='lock'){const m=$('lockMsg');m.className='msg';m.textContent='Restoring…';
+    try{const env=JSON.parse(await f.text());if(env.app!=='ev-invoices')throw 0;const r=await unseal(env,$('pass1').value);
+      S.key=r.key;S.salt=r.salt;S.iter=r.iter;S.data=r.data;S.env=env;await persist();$('pass1').value='';$('pass2').value='';
+      $('lockView').classList.add('hide');$('appView').classList.remove('hide');render();resetIdle();toast('Restored '+S.data.invoices.length+' invoices from your backup.');
+    }catch(err){m.className='msg err';m.textContent='Couldn’t open that backup. Check it’s the right file and the passphrase you used for it.'}
+    return}
+  const m=$('dataMsg');
   try{const env=JSON.parse(await f.text());if(env.app!=='ev-invoices')throw 0;
     const p=$('bkPass').value;let r;
     if(p)r=await unseal(env,p);else{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv)},await deriveKeyFor(env),unb64(env.ct)).catch(()=>null);if(!pt){m.className='msg err';m.textContent='This backup uses a different passphrase. Type it in the box above, then restore again.';return}r={data:JSON.parse(dec.decode(pt))}}
     S.data=r.data;await persist();render();$('bkPass').value='';m.className='msg ok';m.textContent='Backup restored ('+S.data.invoices.length+' invoices). It now uses your current passphrase.';
   }catch(err){m.className='msg err';m.textContent='Couldn’t open that backup. Check it’s the right file and passphrase.'}
 });
+$('allPaid').addEventListener('click',async e=>{const b=e.currentTarget,m=$('dataMsg');
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.sure;b.textContent='Mark every invoice as paid'},4000);return}
+  delete b.dataset.sure;b.textContent='Mark every invoice as paid';let n=0;S.data.invoices.forEach(i=>{if(i.status!=='paid'){i.status='paid';n++}});await persist();render();m.className='msg ok';m.textContent=n+' invoice'+(n===1?'':'s')+' marked as paid.'});
+$('updBtn').addEventListener('click',async()=>{const m=$('dataMsg');m.className='msg';m.textContent='Checking…';
+  try{const t=await (await fetch('index.html',{cache:'no-store'})).text();const v=(/APP_VERSION='([^']+)'/.exec(t)||[])[1];
+    if(!v){m.textContent='Couldn’t check just now.';return}
+    if(v===APP_VERSION){m.className='msg ok';m.textContent='You have the latest version ('+v+').';return}
+    m.className='msg ok';m.textContent='Version '+v+' is ready. Updating — your invoices stay as they are…';await saving;setTimeout(()=>location.reload(),900);
+  }catch(err){m.className='msg err';m.textContent='No signal — try again when you’re online.'}});
 async function deriveKeyFor(env){if(env.salt===b64(S.salt))return S.key;throw 0}
 $('cpGo').addEventListener('click',async()=>{const a=$('cp1').value,b=$('cp2').value,m=$('dataMsg');
   if(a.length<8){m.className='msg err';m.textContent='Use at least 8 characters.';return}if(a!==b){m.className='msg err';m.textContent='The two don’t match.';return}

@@ -1,5 +1,5 @@
 // Keeps the app working offline. It only stores the app's own files, never your data.
-const CACHE = 'ev-invoices-1.1';
+const CACHE = 'ev-invoices-1.2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

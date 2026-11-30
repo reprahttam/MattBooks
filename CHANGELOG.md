@@ -1,5 +1,11 @@
 # EV Charge Invoices – version history
 
+## 1.2 – 30 Nov 2026
+- Restore from a backup file straight from the first screen on a fresh install – no need to re-import.
+- Reminder card to save a backup whenever there are invoices that aren't backed up yet.
+- The Excel import only appears on an empty app (first-time load), and past invoices are marked as paid by default.
+- "Mark every invoice as paid" and "Check for updates" in Settings.
+
 ## 1.1 – 30 Nov 2026
 - Read the meter reading from a photo of the EV charger kWh meter (done on the phone; the photo never leaves it).
 - The reading is sense-checked against last month's before it's filled in, and you confirm it before saving.
