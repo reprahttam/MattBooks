@@ -1,6 +1,6 @@
 {
-  "name": "EV Charge Invoices",
-  "short_name": "EV Invoices",
+  "name": "MattBooks",
+  "short_name": "MattBooks",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

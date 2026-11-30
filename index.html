@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EV Charge Invoices</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'">
+<title>MattBooks</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; form-action 'none'">
 <meta name="theme-color" content="#0f3d3e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="EV Invoices">
+<meta name="apple-mobile-web-app-title" content="MattBooks">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -73,6 +73,22 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 .shot img{width:104px;height:138px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .shot b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:24px;display:block;white-space:nowrap}
 .ver{margin:14px 0 0;font-size:13px}
+.tabs{display:flex;gap:6px;max-width:860px;margin:16px auto 0;background:#ffffff14;border-radius:12px;padding:4px}
+.tabs button{flex:1;background:transparent;border:0;color:#cfe3e2;border-radius:9px}
+.tabs button[aria-selected=true]{background:#e8f2f1;color:#0c1f20}
+#svTop .lcd .big{font-size:clamp(34px,10vw,56px)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.figs div{background:var(--bg);border-radius:10px;padding:10px 12px}.figs span{display:block;font-size:13px;color:var(--mute)}.figs b{font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ln{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--bg)}
+.ln.paye{border-style:dashed}
+.ln .lt{display:flex;gap:8px;align-items:flex-end}.ln .lt label{flex:1}
+.ln .lg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.ln .lf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.ln .amt{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:18px;white-space:nowrap}
+.ln .tag{font-size:13px;color:var(--mute)}.ln .tag.warn{color:var(--warn)}
+.ln img{width:44px;height:44px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px}
+.ln button{min-height:40px;padding:8px 12px;font-size:15px}
+@media(max-width:600px){.ln .lg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ln .lg label:first-child{grid-column:span 2}}
 .scroll{overflow-x:auto}
 @media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow div:last-child{grid-column:span 2}table{font-size:14px}.hm{display:none}}
 @media(prefers-reduced-motion:no-preference){.lcd .big{transition:opacity .3s}}
@@ -82,7 +98,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 
 <div id="lockView" class="lock">
   <div class="card">
-    <h2 id="lockTitle">EV charge invoices</h2>
+    <h2 id="lockTitle">MattBooks</h2>
     <p class="note" id="lockIntro">Checking for your saved data…</p>
     <form id="lockForm" class="hide">
       <label>Passphrase<input type="password" id="pass1" autocomplete="current-password" required></label>
@@ -97,9 +113,18 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 
 <div id="appView" class="hide">
   <div class="top">
-    <div class="bar"><h1>EV charge invoices</h1>
+    <div class="bar"><h1>MattBooks</h1>
       <div class="row" style="margin:0"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
-    <div class="meter">
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sv" id="tabSv">Services</button><button type="button" role="tab" data-tab="ev" id="tabEv">EV charging</button></div>
+    <div class="meter" id="svTop">
+      <div class="lcd"><div class="lab" id="svTyLab">This tax year · invoiced</div><div class="big" id="svTyNet">£0.00</div></div>
+      <div class="mrow">
+        <div><span>Days worked</span><b id="svDays">0</b></div>
+        <div><span>Service fees</span><b id="svFees">£0</b></div>
+        <div><span>PAYE taken off</span><b id="svPaye">£0</b></div>
+      </div>
+    </div>
+    <div class="meter" id="evTop">
       <div class="lcd"><div class="lab">Last meter reading (kWh)</div><div class="big" id="lcdRead">0000.00</div></div>
       <div class="mrow">
         <div><span>This year</span><b id="mYear">£0.00</b></div>
@@ -109,18 +134,19 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
     </div>
   </div>
 
-  <div class="wrap">
-    <div class="card" id="emptyCard">
-      <h2>Load your past invoices</h2>
-      <p class="note">One time only: pick your old Excel invoice file and every month is loaded in, marked as paid. This option disappears once your invoices are in.</p>
-      <div class="row"><button class="pri imp" type="button">Import from Excel</button></div>
-    </div>
-
+  <div class="wrap" style="padding-bottom:0">
     <div class="card hide" id="bkNudge">
       <h2>Save a backup</h2>
       <p class="note" id="bkNudgeText">Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.</p>
       <div class="row"><button type="button" class="pri" id="bkNudgeBtn">Save backup now</button></div>
       <p class="msg" id="bkNudgeMsg"></p>
+    </div>
+  </div>
+  <div class="wrap" id="evWrap">
+    <div class="card" id="emptyCard">
+      <h2>Load your past invoices</h2>
+      <p class="note">One time only: pick your old Excel invoice file and every month is loaded in, marked as paid. This option disappears once your invoices are in.</p>
+      <div class="row"><button class="pri imp" type="button">Import from Excel</button></div>
     </div>
 
     <form class="card" id="newForm">
@@ -153,7 +179,109 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
       </table></div>
     </div>
   </div>
+  <div class="wrap" id="svWrap">
+    <div class="card" id="svEmpty">
+      <h2>Load your past service invoices</h2>
+      <p class="note">One time only: pick your old Calidad invoices spreadsheet and every month is loaded in. This disappears once they’re in.</p>
+      <div class="row"><button class="pri" type="button" id="svImpBtn">Import from Excel</button></div>
+    </div>
+    <div class="card" id="svCurCard">
+      <h2 id="svCurTitle">This month</h2>
+      <p class="note" id="svCurNote"></p>
+      <div class="calc hide" id="svCurTotal"></div>
+      <div class="row"><button class="pri" type="button" id="svCurBtn">Start invoice</button></div>
+      <details style="margin-top:14px"><summary class="note">Start an invoice for a different month</summary>
+        <div class="row"><input type="month" id="svOtherMonth" style="max-width:220px;margin:0"><button type="button" id="svOtherBtn">Start</button></div></details>
+      <p class="msg" id="svCurMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Service invoices</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Month</th><th class="hm">No.</th><th class="n">Days</th><th class="n">Total</th><th>Status</th></tr></thead>
+        <tbody id="svList"></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="svRepCard">
+      <h2>Totals</h2>
+      <label>Period<select id="svTySel"></select></label>
+      <div class="figs" id="svFigs"></div>
+      <h2 style="margin-top:20px">By customer / job</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Customer / job</th><th class="n">Days</th><th class="n">£</th></tr></thead>
+        <tbody id="svCust"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Invoice details</h2>
+      <p class="note">Your name and address, who it’s billed to, bank details, day rate, PAYE and the Site Diary link.</p>
+      <div class="row"><button type="button" id="svSetBtn">Edit invoice details</button></div>
+    </div>
+  </div>
 </div>
+
+
+<!-- Service invoice editor -->
+<div class="modal hide" id="svModal"><div class="card">
+  <h2 id="svTitle">Invoice</h2>
+  <div class="grid">
+    <label>Invoice number<input id="svNo"></label>
+    <label>Invoice date<input id="svDate" type="date"></label>
+    <label>Month it covers<input id="svPeriod" type="month"></label>
+    <label>Status<select id="svStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+  </div>
+  <div class="row"><button type="button" class="pri" id="svFill">Fill from Site Diary</button></div>
+  <p class="msg" id="svFillMsg"></p>
+  <div id="svLines"></div>
+  <div class="row"><button type="button" id="svAddWork">Add work</button><button type="button" id="svAddExtra">Add materials or extra</button><button type="button" id="svAddDed">Add deduction</button></div>
+  <div class="calc" id="svTotal"></div>
+  <label style="margin-top:10px">Note on the invoice (optional)<input id="svNote"></label>
+  <div class="row"><button class="pri" type="button" id="svSave">Save</button><button type="button" id="svPdf">Download PDF</button><button type="button" id="svClose">Close</button><button type="button" class="danger" id="svDel">Delete</button></div>
+  <p class="msg" id="svMsg"></p>
+</div></div>
+<datalist id="svCustList"></datalist>
+
+<!-- Service import preview -->
+<div class="modal hide" id="svImpModal"><div class="card">
+  <h2>Check before importing</h2>
+  <p class="note" id="svImpSummary"></p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">Days</th><th class="n">Total</th></tr></thead>
+    <tbody id="svImpRows"></tbody>
+  </table></div>
+  <label class="row" style="color:var(--ink)"><input type="checkbox" id="svImpPaid" checked style="width:auto;min-height:0;margin:0"> These have all been paid</label>
+  <div class="row"><button class="pri" id="svImpGo" type="button">Import ticked rows</button><button id="svImpCancel" type="button">Cancel</button></div>
+</div></div>
+
+<!-- Service settings -->
+<div class="modal hide" id="svSetModal"><form class="card" id="svSetForm">
+  <h2>Invoice details</h2>
+  <label>Your name / business<input id="ssFromName"></label>
+  <label style="margin-top:10px">Your address and phone (one per line)<textarea id="ssFromLines"></textarea></label>
+  <label style="margin-top:10px">Bill to<input id="ssToName"></label>
+  <label style="margin-top:10px">Their address (one per line)<textarea id="ssToLines"></textarea></label>
+  <div class="grid" style="margin-top:10px">
+    <label>Terms<input id="ssTerms"></label>
+    <label>Day rate (£)<input id="ssRate" type="number" step="0.01" inputmode="decimal"></label>
+    <label>PAYE each month (£)<input id="ssPaye" type="number" step="0.01" inputmode="decimal"></label>
+  </div>
+  <h2 style="margin-top:20px">Bank details on the invoice</h2>
+  <div class="grid">
+    <label>Account name<input id="ssBankName"></label>
+    <label>Sort code<input id="ssSort"></label>
+    <label>Account number<input id="ssAcc"></label>
+  </div>
+  <label style="margin-top:10px">Contact line at the bottom<input id="ssContact"></label>
+  <h2 style="margin-top:20px">Site Diary link</h2>
+  <p class="note">Your Site Diary web address (as you open it in Safari) and your diary PIN. Your days are then pulled into each month’s invoice.</p>
+  <div class="grid">
+    <label>Site Diary address<input id="ssDiaryUrl" type="url" placeholder="https://…" inputmode="url" autocapitalize="off"></label>
+    <label>Your diary PIN<input id="ssDiaryPin" type="password" inputmode="numeric" autocomplete="off"></label>
+  </div>
+  <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="ssTest">Test the link</button><button type="button" id="ssClose">Close</button></div>
+  <p class="msg" id="ssMsg"></p>
+</form></div>
+<input type="file" id="svImpFile" accept=".xlsx,.xls,.xlsm" class="hide">
+<input type="file" id="svRcFile" accept="image/*" class="hide">
 
 <!-- Invoice detail -->
 <div class="modal hide" id="invModal"><form class="card" id="invForm">
@@ -191,6 +319,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 <!-- Settings -->
 <div class="modal hide" id="setModal"><form class="card" id="setForm">
   <h2>Settings</h2>
+  <p class="note">These are the details printed on your EV charging invoices. Service invoice details are in the Services tab.</p>
   <label>Your name / business<input id="sFromName"></label>
   <label style="margin-top:10px">Your address and phone (one per line)<textarea id="sFromLines"></textarea></label>
   <label style="margin-top:10px">Bill to<input id="sToName"></label>
@@ -229,10 +358,10 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
-const APP_VERSION='1.2',APP_DATE='30 Nov 2026';
+const APP_VERSION='2.0',APP_DATE='30 Nov 2026';
 const ITER=600000,LS='ev-invoices-vault';
-const S={key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
-const gbp=n=>'£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const S={tab:(()=>{try{return localStorage.getItem('mb-tab')||'sv'}catch(e){return'sv'}})(),key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
+const gbp=n=>{const v=Math.round(n*100)/100;return(v<0?'-£':'£')+Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
 const kwhOf=i=>Math.max(0,Math.round((i.end-i.start)*100)/100);
 const amtOf=i=>Math.round(kwhOf(i)*i.rate*100)/100;
 const pad=n=>String(n).padStart(2,'0');
@@ -275,10 +404,10 @@ async function connect(){
 }
 function showLock(msg){
   $('appView').classList.add('hide');$('lockView').classList.remove('hide');
-  ['invModal','impModal','setModal'].forEach(i=>$(i).classList.add('hide'));
+  ['invModal','impModal','setModal','svModal','svImpModal','svSetModal'].forEach(i=>$(i).classList.add('hide'));
   $('lockForm').classList.remove('hide');$('pass1').value='';$('pass2').value='';
   const fresh=!S.env;
-  $('lockTitle').textContent=fresh?'Set up your private invoices':'EV charge invoices';
+  $('lockTitle').textContent=fresh?'Set up your private invoices':'MattBooks';
   $('lockIntro').textContent=fresh?'Choose a passphrase. Everything is scrambled with it before it is saved, so nobody else can read it. If you forget it, the data can’t be recovered, so keep a backup.':'Enter your passphrase to unlock.';
   $('pass2wrap').classList.toggle('hide',!fresh);$('pass2').required=fresh;
   $('lockBtn').textContent=fresh?'Create and open':'Unlock';
@@ -303,7 +432,7 @@ $('lockForm').addEventListener('submit',async e=>{
     $('lockView').classList.add('hide');$('appView').classList.remove('hide');render();resetIdle();
   }catch(err){m.className='msg err';m.textContent='That passphrase didn’t work.'}
 });
-function lock(){S.key=null;S.data=null;S.editing=null;showLock('Locked.')}
+function lock(){S.key=null;S.data=null;S.editing=null;S.svEdit=null;showLock('Locked.')}
 $('lockNow').addEventListener('click',lock);
 let idle;function resetIdle(){clearTimeout(idle);if(S.key)idle=setTimeout(()=>lock(),10*60*1000)}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
@@ -314,8 +443,9 @@ function nextNo(){let max=0,pre='E',w=3;S.data.invoices.forEach(i=>{const m=/^(\
 function render(){
   const inv=sorted(),last=inv[inv.length-1];
   $('emptyCard').classList.toggle('hide',inv.length>0);
-  const lb=S.data.settings.lastBackup,newest=inv.reduce((m,i)=>Math.max(m,Date.parse(i.savedAt||0)||0),0);
-  const stale=inv.length>0&&(!lb||Date.parse(lb)<newest||Date.now()-Date.parse(lb)>35*86400000);
+  const svInv=(S.data.services&&S.data.services.invoices)||[];
+  const lb=S.data.settings.lastBackup,newest=inv.concat(svInv).reduce((m,i)=>Math.max(m,Date.parse(i.savedAt||0)||0),0);
+  const stale=(inv.length>0||svInv.length>0)&&(!lb||Date.parse(lb)<newest||Date.now()-Date.parse(lb)>35*86400000);
   $('bkNudge').classList.toggle('hide',!stale);
   $('bkNudgeText').textContent=lb?'Your last backup was '+fmtDate(lb.slice(0,10))+'. Save a fresh copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.':'Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.';
   $('lcdRead').textContent=last?last.end.toFixed(2).padStart(7,'0'):'0000.00';
@@ -330,6 +460,7 @@ function render(){
   $('list').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+kwhOf(i).toFixed(2)+'</td><td class="n">'+gbp(amtOf(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
   const last12=inv.slice(-12),mx=Math.max(1,...last12.map(kwhOf));
   $('chartCard').classList.toggle('hide',!inv.length);
+  renderSv();setTab(S.tab||'sv');
   $('bars').innerHTML=last12.map(i=>'<div class="brow"><span>'+esc(perLabel(i.period))+'</span><i style="width:'+(kwhOf(i)/mx*100).toFixed(1)+'%"></i><span>'+Math.round(kwhOf(i))+' kWh</span></div>').join('');
 }
 function calcNew(){const i={start:+$('nStart').value||0,end:+$('nEnd').value||0,rate:+$('nRate').value||0};$('nCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))+'<small>to invoice</small>'}
@@ -377,25 +508,30 @@ const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,55
 const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
 const PH=841.89,pt=v=>(v*72/25.4);
 class MiniPdf{
-  constructor(){this.ops=[];this.f='F1';this.sz=16;this.tc='0 0 0';this.fc='0 0 0';this.dc='0 0 0'}
+  constructor(){this.pages=[[]];this.imgs=[];this.f='F1';this.sz=16;this.tc='0 0 0';this.fc='0 0 0';this.dc='0 0 0'}
+  get ops(){return this.pages[this.pages.length-1]}
+  addPage(){this.pages.push([])}
   col(r,g,b){return[r,g,b].map(v=>(v/255).toFixed(3)).join(' ')}
   setFont(_,st){this.f=st==='bold'?'F2':'F1'} setFontSize(s){this.sz=s}
   setTextColor(r,g,b){this.tc=this.col(r,g,b)} setFillColor(r,g,b){this.fc=this.col(r,g,b)} setDrawColor(r,g,b){this.dc=this.col(r,g,b)}
   enc(s){let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(c===8212||c===8211)c=45;else if(c===8216||c===8217)c=39;else if(c===8220||c===8221)c=34;if(c>255||(c>126&&c<160)||c<32)c=63;o+=String.fromCharCode(c)}return o}
   width(s){const W=this.f==='F2'?HB:HW;let w=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);w+=(c>=32&&c<=126)?W[c-32]:556}return w*this.sz/1000}
+  fit(s,maxmm){s=String(s);if(this.width(this.enc(s))<=pt(maxmm))return s;while(s.length>1&&this.width(this.enc(s+'...'))>pt(maxmm))s=s.slice(0,-1);return s+'...'}
   text(s,x,y,o={}){s=this.enc(s);let X=pt(x);const w=this.width(s);if(o.align==='right')X-=w;else if(o.align==='center')X-=w/2;
     this.ops.push('BT /'+this.f+' '+this.sz+' Tf '+this.tc+' rg '+X.toFixed(2)+' '+(PH-pt(y)).toFixed(2)+' Td ('+s.replace(/[\\()]/g,'\\$&')+') Tj ET')}
   rect(x,y,w,h){this.ops.push(this.fc+' rg '+pt(x).toFixed(2)+' '+(PH-pt(y+h)).toFixed(2)+' '+pt(w).toFixed(2)+' '+pt(h).toFixed(2)+' re f')}
-  image(photo,x,y,wmm){const hmm=wmm*photo.h/photo.w;this.img=photo;this.ops.push('q '+pt(wmm).toFixed(2)+' 0 0 '+pt(hmm).toFixed(2)+' '+pt(x).toFixed(2)+' '+(PH-pt(y+hmm)).toFixed(2)+' cm /Im1 Do Q');return hmm}
+  image(photo,x,y,wmm,maxh){let hmm=wmm*photo.h/photo.w;if(maxh&&hmm>maxh){wmm=wmm*maxh/hmm;hmm=maxh}
+    let i=this.imgs.indexOf(photo);if(i<0){this.imgs.push(photo);i=this.imgs.length-1}
+    this.ops.push('q '+pt(wmm).toFixed(2)+' 0 0 '+pt(hmm).toFixed(2)+' '+pt(x).toFixed(2)+' '+(PH-pt(y+hmm)).toFixed(2)+' cm /Im'+(i+1)+' Do Q');return hmm}
   line(x1,y1,x2,y2){this.ops.push(this.dc+' RG 0.6 w '+pt(x1).toFixed(2)+' '+(PH-pt(y1)).toFixed(2)+' m '+pt(x2).toFixed(2)+' '+(PH-pt(y2)).toFixed(2)+' l S')}
   output(){
-    const c=this.ops.join('\n');
-    const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>'+(this.img?' /XObject << /Im1 7 0 R >>':'')+' >> /Contents 6 0 R >>',
-      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-      '<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream'];
-    if(this.img){const bin=atob(this.img.jpg);objs.push('<< /Type /XObject /Subtype /Image /Width '+this.img.w+' /Height '+this.img.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream')}
+    const objs=['',''];const add=s=>{objs.push(s);return objs.length};
+    const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const ims=this.imgs.map(im=>{const bin=atob(im.jpg);return add('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bin.length+' >>\nstream\n'+bin+'\nendstream')});
+    const xo=ims.length?' /XObject << '+ims.map((id,i)=>'/Im'+(i+1)+' '+id+' 0 R').join(' ')+' >>':'';
+    const kids=this.pages.map(ops=>{const c=ops.join('\n');const cid=add('<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream');
+      return add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R >>'+xo+' >> /Contents '+cid+' 0 R >>')});
+    objs[0]='<< /Type /Catalog /Pages 2 0 R >>';objs[1]='<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>';
     let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
     objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
     const xref=out.length;
@@ -531,7 +667,7 @@ $('setBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
   $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
   $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
-  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: restore from a backup on a fresh install, backup reminders, mark all as paid, check for updates. The spreadsheet import now only appears on an empty app.';
+  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: the Services section – monthly service invoices filled from the Site Diary, PAYE added automatically, receipt photos, tax-year and per-customer totals.';
   $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
 });
 $('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));
@@ -729,6 +865,308 @@ function decode(L,w,h){
   const value=+(out.slice(0,out.length-decimals)+'.'+out.slice(out.length-decimals));
   return{value,digits,score:score-(dot>0?0:0.1),slant:sh};
 }
+
+/* =====================================================================
+   SERVICES — monthly day-rate invoices (billed to Michelle Harper)
+   ===================================================================== */
+const SV_DEFAULT={settings:{fromName:'',fromLines:[],toName:'',toLines:[],terms:'Due Upon Receipt',dayRate:200,paye:1047.5,bankName:'',sort:'',acc:'',contact:'',diaryUrl:'',diaryPin:'',jobLabels:{}},invoices:[]};
+function svD(){if(!S.data.services)S.data.services=JSON.parse(JSON.stringify(SV_DEFAULT));const s=S.data.services;s.settings={...SV_DEFAULT.settings,...s.settings};s.settings.jobLabels=s.settings.jobLabels||{};return s}
+const r2=n=>Math.round((+n||0)*100)/100;
+const lnAmt=l=>l.amt!=null?r2(l.amt):r2((l.qty===''||l.qty==null?1:+l.qty)*(+l.unit||0));
+const invTotal=i=>r2((i.lines||[]).reduce((s,l)=>s+lnAmt(l),0));
+const invDays=i=>(i.lines||[]).filter(l=>l.kind==='work').reduce((s,l)=>s+(+l.qty||0),0);
+const fmtDays=n=>(Math.round(n*100)/100).toString();
+const tyOf=period=>{const[y,m]=period.split('-').map(Number);return m>=4?y:y-1};
+const tyLabel=t=>t+'/'+String(t+1).slice(2);
+const svSorted=()=>[...svD().invoices].sort((a,b)=>(a.period+a.date+String(a.no).padStart(6,'0')).localeCompare(b.period+b.date+String(b.no).padStart(6,'0')));
+function svNextNo(){let m=0;svD().invoices.forEach(i=>{const n=parseInt(String(i.no).replace(/\D/g,''),10);if(n>m)m=n});return String(m+1)}
+const thisMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const monthEnd=p=>{const[y,m]=p.split('-').map(Number);return p+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())};
+const KIND_ORDER={work:0,paye:1,extra:2,deduct:3};
+const sortLines=ls=>ls.map((l,i)=>[l,i]).sort((a,b)=>(KIND_ORDER[a[0].kind]-KIND_ORDER[b[0].kind])||(a[1]-b[1])).map(x=>x[0]);
+const normCust=s=>String(s||'').trim().replace(/\s+/g,' ');
+
+/* ---------- tabs ---------- */
+function setTab(t){
+  S.tab=t;try{localStorage.setItem('mb-tab',t)}catch(e){}
+  $('tabSv').setAttribute('aria-selected',t==='sv');$('tabEv').setAttribute('aria-selected',t==='ev');
+  $('svTop').classList.toggle('hide',t!=='sv');$('svWrap').classList.toggle('hide',t!=='sv');
+  $('evTop').classList.toggle('hide',t!=='ev');$('evWrap').classList.toggle('hide',t!=='ev');
+}
+$('tabSv').addEventListener('click',()=>setTab('sv'));$('tabEv').addEventListener('click',()=>setTab('ev'));
+
+/* ---------- main services view ---------- */
+function renderSv(){
+  const sv=svD(),inv=svSorted();
+  $('svEmpty').classList.toggle('hide',inv.length>0);
+  // tax-year headline
+  const ty=tyOf(thisMonth()),inTy=inv.filter(i=>tyOf(i.period)===ty);
+  const tot=svTotals(inTy);
+  $('svTyLab').textContent='Tax year '+tyLabel(ty)+' · invoiced so far';
+  $('svTyNet').textContent=gbp(tot.net);$('svDays').textContent=fmtDays(tot.days);$('svFees').textContent=gbp(tot.fees);$('svPaye').textContent=gbp(tot.paye);
+  // this month
+  const cm=thisMonth(),cur=inv.find(i=>i.period===cm);
+  $('svCurTitle').textContent=perLabel(cm);
+  if(cur){$('svCurNote').textContent='Invoice '+cur.no+' · '+cur.status[0].toUpperCase()+cur.status.slice(1)+' · '+fmtDays(invDays(cur))+' days';$('svCurTotal').classList.remove('hide');$('svCurTotal').innerHTML=gbp(invTotal(cur))+'<small>invoice total</small>';$('svCurBtn').textContent='Open '+MON[+cm.slice(5)-1]+' invoice';$('svCurBtn').dataset.id=cur.id}
+  else{$('svCurNote').textContent=sv.settings.diaryUrl&&sv.settings.diaryPin?'No invoice yet. Starting one pulls your days from the Site Diary and adds PAYE.':'No invoice yet. Starting one adds the PAYE line; add the Site Diary link in Invoice details to pull your days in automatically.';$('svCurTotal').classList.add('hide');$('svCurBtn').textContent='Start '+MON[+cm.slice(5)-1]+' invoice';delete $('svCurBtn').dataset.id}
+  // list
+  $('svList').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+(i.kindLabel?' <span class="note">'+esc(i.kindLabel)+'</span>':'')+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+fmtDays(invDays(i))+'</td><td class="n">'+gbp(invTotal(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
+  // totals selector
+  const tys=[...new Set(inv.map(i=>tyOf(i.period)))].sort((a,b)=>b-a);const sel=$('svTySel'),keep=sel.value;
+  sel.innerHTML=tys.map(t=>'<option value="'+t+'">Tax year '+tyLabel(t)+' (6 Apr '+t+' – 5 Apr '+(t+1)+')</option>').join('')+'<option value="all">All time</option>';
+  sel.value=S.svTyChosen&&[...sel.options].some(o=>o.value===keep)?keep:(tys.length?String(tys[0]):'all');
+  $('svRepCard').classList.toggle('hide',!inv.length);renderRep();
+  // customer suggestions for the line editor
+  $('svCustList').innerHTML=[...new Set(inv.flatMap(i=>i.lines.map(l=>normCust(l.cust))).filter(Boolean))].sort().map(c=>'<option value="'+esc(c)+'">').join('');
+}
+function svTotals(list){
+  const t={fees:0,extras:0,paye:0,ded:0,net:0,days:0,n:list.length};
+  list.forEach(i=>i.lines.forEach(l=>{const a=lnAmt(l);if(l.kind==='work'){t.fees+=a;t.days+=+l.qty||0}else if(l.kind==='paye')t.paye-=a;else if(l.kind==='deduct')t.ded-=a;else t.extras+=a}));
+  t.net=t.fees+t.extras-t.paye-t.ded;return t;
+}
+function renderRep(){
+  const v=$('svTySel').value,inv=svSorted().filter(i=>v==='all'||String(tyOf(i.period))===v);const t=svTotals(inv);
+  const fig=(l,x)=>'<div><span>'+esc(l)+'</span><b>'+esc(x)+'</b></div>';
+  $('svFigs').innerHTML=fig('Service fees',gbp(t.fees))+fig('Days worked',fmtDays(t.days))+fig('Materials & extras',gbp(t.extras))+fig('PAYE taken off',gbp(t.paye))+fig('Other deductions',gbp(t.ded))+fig('Total invoiced',gbp(t.net))+fig('Invoices',String(t.n));
+  const by=new Map();inv.forEach(i=>i.lines.filter(l=>l.kind==='work').forEach(l=>{const c=normCust(l.cust)||'(no customer)',k=c.toLowerCase();const e=by.get(k)||{c,d:0,a:0};e.d+=+l.qty||0;e.a+=lnAmt(l);by.set(k,e)}));
+  $('svCust').innerHTML=[...by.values()].sort((a,b)=>b.a-a.a).map(e=>'<tr><td>'+esc(e.c)+'</td><td class="n">'+fmtDays(e.d)+'</td><td class="n">'+gbp(e.a)+'</td></tr>').join('')||'<tr><td colspan="3" class="note">Nothing yet.</td></tr>';
+}
+$('svTySel').addEventListener('change',()=>{S.svTyChosen=true;renderRep()});
+$('svList').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)svOpen(tr.dataset.id)});
+$('svCurBtn').addEventListener('click',()=>{const id=$('svCurBtn').dataset.id;if(id)svOpen(id);else svStart(thisMonth())});
+$('svOtherBtn').addEventListener('click',()=>{const p=$('svOtherMonth').value;if(!p){$('svCurMsg').className='msg err';$('svCurMsg').textContent='Pick a month first.';return}
+  const ex=svD().invoices.find(i=>i.period===p&&!i.kindLabel);if(ex){svOpen(ex.id);return}svStart(p)});
+
+/* ---------- start / open / edit an invoice ---------- */
+async function svStart(period){
+  const sv=svD();const inv={id:crypto.randomUUID(),no:svNextNo(),date:monthEnd(period)>today()?today():monthEnd(period),period,status:'draft',note:'',lines:[],savedAt:new Date().toISOString()};
+  if(sv.settings.paye)inv.lines.push({id:crypto.randomUUID(),kind:'paye',desc:'PAYE',cust:'',qty:'',unit:-Math.abs(sv.settings.paye)});
+  sv.invoices.push(inv);await persist();renderSv();svOpen(inv.id);
+  if(sv.settings.diaryUrl&&sv.settings.diaryPin)svFill();
+}
+function svOpen(id){
+  const i=svD().invoices.find(x=>x.id===id);if(!i)return;
+  S.svEdit=JSON.parse(JSON.stringify(i));
+  $('svTitle').textContent='Invoice '+i.no+' · '+perLabel(i.period);
+  $('svNo').value=i.no;$('svDate').value=i.date;$('svPeriod').value=i.period;$('svStatus').value=i.status;$('svNote').value=i.note||'';
+  $('svMsg').textContent='';$('svFillMsg').textContent='';drawLines();$('svModal').classList.remove('hide');
+}
+function drawLines(){
+  const e=S.svEdit;e.lines=sortLines(e.lines);
+  $('svLines').innerHTML=e.lines.map((l,k)=>{
+    const ded=l.kind==='deduct'||l.kind==='paye';const unitShown=ded?Math.abs(+l.unit||0):l.unit;
+    const tag=l.kind==='work'?(l.src==='diary'?'From Site Diary':'Work'):l.kind==='paye'?'PAYE (taken off)':ded?'Deduction (taken off)':'Materials / extra';
+    return '<div class="ln'+(l.kind==='paye'?' paye':'')+'" data-k="'+k+'">'+
+      '<div class="lt"><label>Description<input data-f="desc" value="'+esc(l.desc)+'"></label></div>'+
+      '<div class="lg"><label>Customer / job<input data-f="cust" list="svCustList" value="'+esc(l.cust)+'"></label>'+
+      '<label>'+(l.kind==='work'?'Days':'Qty')+'<input data-f="qty" type="number" step="0.25" inputmode="decimal" value="'+esc(l.qty)+'"></label>'+
+      '<label>'+(ded?'Amount off £':l.kind==='work'?'Day rate £':'Price £')+'<input data-f="unit" type="number" step="0.01" inputmode="decimal" value="'+esc(unitShown)+'"></label></div>'+
+      '<div class="lf"><span class="tag'+(l.note?' warn':'')+'">'+esc(tag)+(l.note?' · '+esc(l.note):'')+'</span><span class="amt" data-amt>'+gbp(lnAmt(l))+'</span></div>'+
+      '<div class="lf"><span>'+(l.receipt?'<img src="data:image/jpeg;base64,'+l.receipt.jpg+'" alt="Receipt">':'')+'<button type="button" data-act="rc">'+(l.receipt?'Replace receipt':'Add receipt photo')+'</button>'+(l.receipt?' <button type="button" data-act="rcx">Remove receipt</button>':'')+'</span><button type="button" class="danger" data-act="del">Remove line</button></div></div>';
+  }).join('')||'<p class="note">No lines yet.</p>';
+  svTotalShow();
+}
+function svTotalShow(){const e=S.svEdit;$('svTotal').innerHTML=gbp(invTotal(e))+'<small>'+fmtDays(invDays(e))+' days · total to invoice</small>'}
+$('svLines').addEventListener('input',ev=>{
+  const box=ev.target.closest('.ln');if(!box||!ev.target.dataset.f)return;const l=S.svEdit.lines[+box.dataset.k],f=ev.target.dataset.f;let v=ev.target.value;
+  if(f==='qty')v=v===''?'':+v;
+  if(f==='unit'){v=+v||0;if(l.kind==='deduct'||l.kind==='paye')v=-Math.abs(v)}
+  l[f]=v;if(f==='qty'||f==='unit'){delete l.amt;if(l.note&&/not charged/i.test(l.note))delete l.note}
+  box.querySelector('[data-amt]').textContent=gbp(lnAmt(l));svTotalShow();
+});
+$('svLines').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-act]');if(!b)return;const k=+b.closest('.ln').dataset.k,l=S.svEdit.lines[k];
+  if(b.dataset.act==='del'){S.svEdit.lines.splice(k,1);drawLines()}
+  else if(b.dataset.act==='rcx'){delete l.receipt;drawLines()}
+  else if(b.dataset.act==='rc'){S.rcLine=l.id;$('svRcFile').value='';$('svRcFile').click()}
+});
+$('svRcFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const l=S.svEdit.lines.find(x=>x.id===S.rcLine);if(!l)return;
+  try{const p=await loadPhoto(f);l.receipt={jpg:p.photo.jpg,w:p.photo.w,h:p.photo.h};drawLines()}catch(err){$('svMsg').className='msg err';$('svMsg').textContent='Couldn’t open that photo.'}
+});
+const addLine=(kind)=>{const st=svD().settings;const l={id:crypto.randomUUID(),kind,desc:kind==='work'?'Service Fee - ':kind==='deduct'?'':'Materials - ',cust:'',qty:kind==='work'?1:'',unit:kind==='work'?st.dayRate:0};S.svEdit.lines.push(l);drawLines();
+  const idx=S.svEdit.lines.indexOf(l);const box=$('svLines').querySelector('.ln[data-k="'+idx+'"] input[data-f="desc"]');if(box){box.focus();box.scrollIntoView({block:'center'})}};
+$('svAddWork').addEventListener('click',()=>addLine('work'));$('svAddExtra').addEventListener('click',()=>addLine('extra'));$('svAddDed').addEventListener('click',()=>addLine('deduct'));
+$('svSave').addEventListener('click',()=>svSave(true));
+async function svSave(show){
+  const e=S.svEdit,sv=svD();
+  Object.assign(e,{no:$('svNo').value.trim(),date:$('svDate').value,period:$('svPeriod').value||e.period,status:$('svStatus').value,note:$('svNote').value.trim(),savedAt:new Date().toISOString()});
+  // remember how diary jobs are named on the invoice, so next month's lines come out the same
+  e.lines.filter(l=>l.src==='diary'&&l.key).forEach(l=>{sv.settings.jobLabels[l.key]={desc:l.desc,cust:l.cust}});
+  const ix=sv.invoices.findIndex(x=>x.id===e.id);if(ix>=0)sv.invoices[ix]=JSON.parse(JSON.stringify(e));
+  await persist();renderSv();$('svTitle').textContent='Invoice '+e.no+' · '+perLabel(e.period);
+  if(show){$('svMsg').className='msg ok';$('svMsg').textContent='Saved.'}
+}
+$('svClose').addEventListener('click',()=>{$('svModal').classList.add('hide')});
+$('svDel').addEventListener('click',async ev=>{const b=ev.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete';const sv=svD();sv.invoices=sv.invoices.filter(x=>x.id!==S.svEdit.id);await persist();renderSv();$('svModal').classList.add('hide')});
+
+/* ---------- Site Diary ---------- */
+function splitDiaryDay(text,match){
+  // same rules as the Site Diary: "X AM & Y PM" is two half days; "Off" never counts
+  const isOff=t=>t.trim().toLowerCase()==='off';const parts=String(text).split(' & ').map(s=>s.trim()).filter(Boolean);
+  const halves=[];let split=false;parts.forEach(p=>{if(/ AM$/.test(p)){halves.push(p.replace(/ AM$/,'').trim());split=true}else if(/ PM$/.test(p)){halves.push(p.replace(/ PM$/,'').trim());split=true}});
+  const out=[];
+  const share=(t,f)=>{if(!t||isOff(t))return;const names=t.split(' & ').map(s=>s.trim()).filter(Boolean);const hit=names.filter(n=>match(n));
+    if(hit.length)hit.forEach(n=>out.push({t:n,f:f/hit.length}));else out.push({t,f})};
+  if(split)halves.forEach(h=>share(h,0.5));else share(String(text).trim(),1);
+  return out;
+}
+async function diaryFetch(month){
+  const st=svD().settings;if(!st.diaryUrl||!st.diaryPin)throw new Error('Add your Site Diary address and PIN in Invoice details first.');
+  let base=st.diaryUrl.trim();if(!/^https:\/\//i.test(base))base='https://'+base.replace(/^\w+:\/\//,'');
+  const url=new URL('/api/mattbooks',base).href;let res;
+  try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:st.diaryPin,month}),cache:'no-store'})}
+  catch(e){throw new Error('Couldn’t reach the Site Diary. Check the address, that you have signal, and that the MattBooks link file has been added to the Site Diary.')}
+  if(res.status===401)throw new Error('The Site Diary didn’t recognise that PIN.');
+  if(res.status===404||res.status===405)throw new Error('The Site Diary hasn’t got the MattBooks link file yet (functions/api/mattbooks.js).');
+  if(!res.ok)throw new Error('The Site Diary answered with an error ('+res.status+').');
+  return res.json();
+}
+$('svFill').addEventListener('click',()=>svFill());
+async function svFill(){
+  const m=$('svFillMsg'),e=S.svEdit,st=svD().settings;e.period=$('svPeriod').value||e.period;
+  m.className='msg';m.textContent='Fetching '+perLabel(e.period)+' from the Site Diary…';
+  let data;try{data=await diaryFetch(e.period)}catch(err){m.className='msg err';m.textContent=err.message;return}
+  const projs=new Map();(data.projects||[]).forEach(p=>{const k=(p.diaryTag||p.customerName||'').trim().toLowerCase();if(k&&!projs.has(k))projs.set(k,p)});
+  const acc=new Map();
+  (data.days||[]).forEach(d=>splitDiaryDay(d.text,n=>projs.has(n.toLowerCase())).forEach(({t,f})=>{const k=t.toLowerCase();const a=acc.get(k)||{t,days:0,p:projs.get(k)};a.days+=f;acc.set(k,a)}));
+  const lines=[...acc.entries()].map(([k,a])=>{
+    const type=a.p?(a.p.jobType==='Other'?(a.p.jobTypeOther||'Other'):a.p.jobType):'';const lab=st.jobLabels[k];
+    return{id:crypto.randomUUID(),kind:'work',src:'diary',key:k,desc:lab?lab.desc:('Service Fee'+(type?' - '+type:'')),cust:lab?lab.cust:(a.p?a.p.customerName:a.t),qty:Math.round(a.days*100)/100,unit:st.dayRate,
+      note:a.p?'':'Not matched to a job in the diary — check the name'};
+  }).sort((x,y)=>y.qty-x.qty);
+  const before=e.lines.filter(l=>l.src==='diary').length;
+  e.lines=e.lines.filter(l=>l.src!=='diary').concat(lines);drawLines();
+  const days=lines.reduce((s,l)=>s+l.qty,0);
+  m.className='msg ok';m.textContent=lines.length?('Filled from '+(data.person||'your')+'’s diary: '+fmtDays(days)+' days across '+lines.length+' job'+(lines.length===1?'':'s')+'.'+(before?' Replaced the earlier diary lines.':'')+' Check them, then Save.'):'No working days in the diary for '+perLabel(e.period)+' yet.';
+}
+
+/* ---------- settings ---------- */
+$('svSetBtn').addEventListener('click',()=>{const s=svD().settings;
+  $('ssFromName').value=s.fromName;$('ssFromLines').value=s.fromLines.join('\n');$('ssToName').value=s.toName;$('ssToLines').value=s.toLines.join('\n');
+  $('ssTerms').value=s.terms;$('ssRate').value=s.dayRate;$('ssPaye').value=s.paye;$('ssBankName').value=s.bankName;$('ssSort').value=s.sort;$('ssAcc').value=s.acc;$('ssContact').value=s.contact;
+  $('ssDiaryUrl').value=s.diaryUrl;$('ssDiaryPin').value=s.diaryPin;$('ssMsg').textContent='';$('svSetModal').classList.remove('hide')});
+$('ssClose').addEventListener('click',()=>$('svSetModal').classList.add('hide'));
+function readSs(){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  Object.assign(svD().settings,{fromName:$('ssFromName').value.trim(),fromLines:lines('ssFromLines'),toName:$('ssToName').value.trim(),toLines:lines('ssToLines'),terms:$('ssTerms').value.trim(),
+    dayRate:+$('ssRate').value||200,paye:+$('ssPaye').value||0,bankName:$('ssBankName').value.trim(),sort:$('ssSort').value.trim(),acc:$('ssAcc').value.trim(),contact:$('ssContact').value.trim(),
+    diaryUrl:$('ssDiaryUrl').value.trim(),diaryPin:$('ssDiaryPin').value.trim()})}
+$('svSetForm').addEventListener('submit',async e=>{e.preventDefault();readSs();await persist();renderSv();$('ssMsg').className='msg ok';$('ssMsg').textContent='Saved.'});
+$('ssTest').addEventListener('click',async()=>{readSs();const m=$('ssMsg');m.className='msg';m.textContent='Testing…';
+  try{const d=await diaryFetch(thisMonth());await persist();m.className='msg ok';m.textContent='Connected as '+d.person+'. '+d.days.length+' diary entr'+(d.days.length===1?'y':'ies')+' this month, '+d.projects.length+' jobs.'}
+  catch(err){m.className='msg err';m.textContent=err.message}});
+
+/* ---------- PDF ---------- */
+$('svPdf').addEventListener('click',async()=>{
+  await svSave(false);const i=S.svEdit,st=svD().settings,m=$('svMsg');
+  const doc=new MiniPdf();const L=20,R=190;let y=24;
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(st.fromName||'',L,y);
+  doc.setFontSize(26);doc.setTextColor(15,61,62);doc.text('INVOICE',R,y,{align:'right'});doc.setTextColor(20,20,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);st.fromLines.forEach((l,k)=>doc.text(l,L,y+7+k*5));
+  const box=(lab,val,x,yy)=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(90,110,110);doc.text(lab,x,yy);doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(20,20,20);doc.text(String(val),x,yy+5.5)};
+  box('INVOICE #',i.no,125,y+10);box('DATE',fmtDate(i.date),160,y+10);box('TERMS',st.terms||'',160,y+24);
+  y+=34;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text('BILL TO',L,y);doc.setTextColor(20,20,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(st.toName||'',L,y+6);doc.setFontSize(10);st.toLines.forEach((l,k)=>doc.text(l,L,y+11+k*5));
+  y=Math.max(y+16+st.toLines.length*5,y+26)+6;
+  const head=()=>{doc.setFillColor(15,61,62);doc.rect(L,y,R-L,8,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(9);
+    doc.text('DESCRIPTION',L+3,y+5.4);doc.text('CUSTOMER',88,y+5.4);doc.text('QTY',135,y+5.4,{align:'right'});doc.text('UNIT PRICE',160,y+5.4,{align:'right'});doc.text('AMOUNT',R-3,y+5.4,{align:'right'});
+    doc.setTextColor(20,20,20);doc.setFont('helvetica','normal');doc.setFontSize(10);y+=14};
+  head();
+  const lines=sortLines(i.lines);
+  lines.forEach(l=>{
+    if(y>235){doc.addPage();y=24;head()}
+    doc.text(doc.fit(l.desc,64),L+3,y);doc.text(doc.fit(l.cust||'',42),88,y);
+    if(l.qty!==''&&l.qty!=null)doc.text(fmtDays(+l.qty),135,y,{align:'right'});
+    doc.text(gbp(+l.unit||0).replace('£-','-£'),160,y,{align:'right'});doc.text(gbp(lnAmt(l)).replace('£-','-£'),R-3,y,{align:'right'});y+=7;
+  });
+  y+=1;doc.setDrawColor(200,210,208);doc.line(L,y,R,y);y+=8;
+  const tot=invTotal(i);
+  doc.text('Subtotal',160,y,{align:'right'});doc.text(gbp(tot).replace('£-','-£'),R-3,y,{align:'right'});y+=8;
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOTAL',160,y,{align:'right'});doc.text(gbp(tot).replace('£-','-£'),R-3,y,{align:'right'});
+  if(i.status==='paid'){doc.setFontSize(11);doc.setTextColor(29,122,60);doc.text('Paid in full - thank you',L+3,y);doc.setTextColor(20,20,20)}
+  if(i.note){y+=10;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(i.note,L,y)}
+  if(y>240){doc.addPage();y=24}
+  doc.setFont('helvetica','normal');doc.setFontSize(10);let by=246;
+  if(st.bankName||st.sort||st.acc){doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(90,110,110);doc.text('PAYMENT TO',L,by-6);doc.setTextColor(20,20,20);doc.setFont('helvetica','normal');doc.setFontSize(10);
+    [st.bankName,st.sort&&'Sort Code: '+st.sort,st.acc&&'Acc No.: '+st.acc].filter(Boolean).forEach((t,k)=>doc.text(t,L,by+k*5))}
+  doc.text('Thank you for your business!',R,by,{align:'right'});
+  doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text('If you have any questions about this invoice, please contact',105,272,{align:'center'});if(st.contact)doc.text(st.contact,105,277,{align:'center'});
+  // receipts on a page of their own
+  const rc=lines.filter(l=>l.receipt);
+  if(rc.length){doc.addPage();doc.setTextColor(20,20,20);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Receipts - invoice '+i.no,L,24);let x=L,yy=34,rowH=0;
+    rc.forEach(l=>{const w=80;const hgt=Math.min(110,w*l.receipt.h/l.receipt.w);if(x+w>R+1){x=L;yy+=rowH+14;rowH=0}if(yy+hgt>275){doc.addPage();x=L;yy=24;rowH=0}
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(doc.fit(l.desc+(l.cust?' - '+l.cust:'')+'  '+gbp(lnAmt(l)).replace('£-','-£'),w),x,yy);doc.image(l.receipt,x,yy+2,w,110);rowH=Math.max(rowH,hgt+2);x+=w+10})}
+  await save('Invoice '+i.no+' '+perLabel(i.period)+'.pdf',doc.output('arraybuffer'),m);
+});
+
+/* ---------- one-time import of the old invoices spreadsheet ---------- */
+$('svImpBtn').addEventListener('click',()=>{$('svImpFile').value='';$('svImpFile').click()});
+function monthFromName(n){const words=String(n).match(/[A-Za-z]+/g)||[];const yr=(String(n).match(/(\d{2,4})\s*$/)||[])[1];
+  for(const w of words){const mi=MON.findIndex(x=>x.toLowerCase()===w.slice(0,3).toLowerCase());if(mi>=0&&yr)return(yr.length===2?2000+ +yr:+yr)+'-'+pad(mi+1)}return null}
+$('svImpFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const cm=$('svCurMsg');cm.className='msg';cm.textContent='Reading '+f.name+'…';
+  let wb;try{wb=await readXlsx(await f.arrayBuffer())}catch(err){cm.className='msg err';cm.textContent='That file couldn’t be read as Excel.';return}
+  const rows=[];let header=null;
+  for(const name of wb.SheetNames){
+    const ws=wb.Sheets[name],cell=a=>ws[a]?ws[a].v:undefined,warn=[];
+    const find=re=>Object.keys(ws).filter(a=>typeof ws[a].v==='string'&&re.test(ws[a].v.trim()));
+    const below=a=>{const rc=XL.decode_cell(a);return cell(XL.encode_cell({r:rc.r+1,c:rc.c}))};
+    const hd=find(/^DESCRIPTION$/i)[0];if(!hd)continue;
+    const hr=XL.decode_cell(hd).r;const cols={};for(let c=0;c<12;c++){const v=cell(XL.encode_cell({r:hr,c}));if(typeof v==='string')cols[v.trim().toUpperCase()]=c}
+    const at=(r,k)=>cols[k]==null?undefined:cell(XL.encode_cell({r,c:cols[k]}));
+    const lines=[];let missing=null;
+    for(let r=hr+1;r<hr+40;r++){const a=cell(XL.encode_cell({r,c:0}));if(typeof a==='string'&&/thank you/i.test(a))break;
+const d=at(r,'DESCRIPTION'),cu=at(r,'CUSTOMER'),q=at(r,'QTY'),u=at(r,'UNIT PRICE'),am=at(r,'AMOUNT');
+      if(d==null&&cu==null&&q==null&&u==null)continue;
+      const desc=String(d??'').trim(),num=v=>v===undefined||v===''?undefined:+v;
+      let qty=num(q),unit=num(u),amt=num(am);
+      if(unit===undefined&&amt!==undefined){unit=amt;qty=undefined}
+      if(unit===undefined&&qty===undefined)continue;
+      const kind=/^paye/i.test(desc)?'paye':/^service fee/i.test(desc)?'work':(unit<0||(amt!==undefined&&amt<0))?'deduct':'extra';
+      const line={id:crypto.randomUUID(),kind,desc,cust:normCust(cu),qty:qty===undefined?'':qty,unit:unit||0};
+      if(amt===undefined&&qty!==undefined&&unit)missing=line;
+      lines.push(line);}
+    if(!lines.length)continue;
+    // a line whose amount cell was blank: if the invoice total shows it wasn't charged, keep it at £0 and say so
+    const tCell=find(/^TOTAL$/i)[0];let cached;if(tCell){const rc=XL.decode_cell(tCell);for(let c=rc.c+1;c<rc.c+4&&cached===undefined;c++){const v=cell(XL.encode_cell({r:rc.r,c}));if(typeof v==='number')cached=v}}
+    if(missing&&cached!==undefined){const without=r2(lines.filter(l=>l!==missing).reduce((s,l)=>s+lnAmt(l),0));if(Math.abs(without-cached)<0.01){missing.amt=0;missing.note='Not charged on the original invoice (amount was blank)';warn.push('“'+missing.desc+' – '+missing.cust+'” ('+missing.qty+' days, '+gbp(missing.qty*missing.unit)+') was never charged: the amount cell was blank')}}
+    const noCell=find(/^INVOICE #$/i)[0],dCell=find(/^DATE$/i)[0];
+    const no=noCell?String(below(noCell)??'').trim().replace(/^0+(?=\d)/,''):'';
+    const per=monthFromName(name);let date=dCell?parseDate(below(dCell),warn):null;
+    if(date&&per&&Math.abs(+date.slice(0,4)-+per.slice(0,4))>1){warn.push('date '+fmtDate(date)+' looks mistyped – used '+fmtDate(monthEnd(per)));date=monthEnd(per)}
+    if(!date)date=per?monthEnd(per):today();
+    const period=per||date.slice(0,7);
+    const kindLabel=/supply/i.test(name)?'Supply':'';
+    rows.push({sheet:name,no,date,period,kindLabel,lines,warn,ok:!!per,cached});
+    if(!per)warn.push('sheet name isn’t a month – looks like the blank template');
+    const A=a=>cell(a)!=null?String(cell(a)).trim():'';
+    const sc=find(/^Sort Code/i)[0],ac=find(/^Acc No/i)[0],ct=find(/please contact/i)[0];
+    header={fromName:A('A1'),fromLines:['A2','A3','A4'].map(A).filter(Boolean),toName:A('A8'),toLines:['A9','A10','A11','A12','A13'].map(A).filter(Boolean),
+      sort:sc?String(cell(sc)).replace(/^Sort Code:?\s*/i,''):'',acc:ac?String(cell(ac)).replace(/^Acc No\.?:?\s*/i,''):'',
+      bankName:sc?A(XL.encode_cell({r:XL.decode_cell(sc).r-1,c:XL.decode_cell(sc).c})):'',contact:ct?String(below(ct)??''):''};
+  }
+  if(!rows.length){cm.className='msg err';cm.textContent='No invoice sheets found in that file.';return}
+  rows.forEach(r=>{const twin=rows.find(o=>o!==r&&o.no&&o.no===r.no&&o.ok&&!r.ok);if(twin)r.warn.push('same number as “'+twin.sheet+'”')});
+  rows.sort((a,b)=>(a.period+a.date).localeCompare(b.period+b.date));
+  rows.forEach(r=>{const t=invTotal(r);if(t<0)r.warn.push('total is negative ('+gbp(t).replace('£-','-£')+') – PAYE was more than the work that month')});
+  S.svImp=rows;S.svImpHeader=header;cm.textContent='';
+  $('svImpSummary').textContent=rows.length+' invoices found. Untick anything you don’t want. Rows with a note need a quick look.';
+  $('svImpRows').innerHTML=rows.map((r,k)=>'<tr><td><input type="checkbox" data-k="'+k+'" style="width:auto;min-height:0;margin:0"'+(r.ok?' checked':'')+'></td><td>'+esc(r.sheet)+'</td><td>'+esc(r.no)+'</td><td>'+esc(fmtDate(r.date))+'</td><td class="n">'+fmtDays(invDays(r))+'</td><td class="n">'+gbp(invTotal(r)).replace('£-','-£')+'</td></tr>'+(r.warn.length?'<tr><td></td><td colspan="5" class="warn">'+esc(r.warn.join('; '))+'</td></tr>':'')).join('');
+  $('svImpModal').classList.remove('hide');
+});
+$('svImpRows').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=null)S.svImp[+k].ok=e.target.checked});
+$('svImpCancel').addEventListener('click',()=>$('svImpModal').classList.add('hide'));
+$('svImpGo').addEventListener('click',async()=>{
+  const sv=svD(),paid=$('svImpPaid').checked;let n=0;
+  S.svImp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,kindLabel:r.kindLabel,status:paid?'paid':'sent',note:'',lines:r.lines,savedAt:new Date().toISOString()};
+    const ex=sv.invoices.findIndex(x=>x.no&&x.no===r.no);if(ex>=0){rec.id=sv.invoices[ex].id;sv.invoices[ex]=rec}else sv.invoices.push(rec);n++});
+  const st=sv.settings,h=S.svImpHeader||{};
+  ['fromName','toName','sort','acc','bankName','contact'].forEach(k=>{if(!st[k]&&h[k])st[k]=h[k]});
+  ['fromLines','toLines'].forEach(k=>{if(!st[k].length&&(h[k]||[]).length)st[k]=h[k]});
+  await persist();$('svImpModal').classList.add('hide');render();$('svCurMsg').className='msg ok';$('svCurMsg').textContent='Imported '+n+' invoices. Check “Edit invoice details” to see what was picked up for the invoice header and bank details.';
+});
 
 connect();
 }

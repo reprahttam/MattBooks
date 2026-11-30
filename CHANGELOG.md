@@ -1,4 +1,12 @@
-# EV Charge Invoices – version history
+# MattBooks – version history
+
+## 2.0 – 30 Nov 2026
+- App renamed MattBooks, with two sections: Services and EV charging.
+- Services: monthly service invoices with work, materials/extras and deductions; PAYE added automatically to each new invoice.
+- Fill an invoice from the Site Diary (needs functions/api/mattbooks.js added to the Site Diary). Job names you correct are remembered for next month.
+- Receipt photos on any line, printed on a receipts page in the PDF. PDF includes bank details.
+- Tax-year totals (6 April to 5 April) and totals per customer/job.
+- One-time import of the old Calidad invoices spreadsheet.
 
 ## 1.2 – 30 Nov 2026
 - Restore from a backup file straight from the first screen on a fresh install – no need to re-import.
