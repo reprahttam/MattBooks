@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EV Charge Invoices</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EV Invoices">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: calm, exact, private — a household utility bill you trust.
+   IDEA: the electricity sub-meter on the garage wall; each invoice is a reading.
+   PICTURE: a big LCD meter showing the latest reading and the kWh/£ for the month being billed.
+   COLOUR and TYPE: deep petrol ground, white panels, electric cyan accent; system font + mono meter digits.
+   LAYOUT: one calm column, meter on top, new reading form, then history and settings. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f2,#08191a);--panel:light-dark(#ffffff,#102526);--ink:light-dark(#0c1f20,#e8f2f1);
+--mute:light-dark(#5a6e6e,#93aaa9);--line:light-dark(#d5e0de,#22393a);--band:#0f3d3e;--band2:#0a2c2d;
+--acc:light-dark(#007f91,#29d3e6);--lcd:#c9e4c5;--lcdink:#14301f;--warn:light-dark(#9a5b00,#ffc062);--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d7a3c,#7fe0a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.top{background:var(--band);color:#e8f2f1;padding:18px max(4vw,16px) 28px}
+.top h1{font-size:clamp(24px,5vw,34px);line-height:1.05;margin:0;font-weight:700}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:860px;margin:0 auto}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px) 48px}
+.meter{background:var(--band2);border-radius:18px;padding:18px;margin:18px auto 0;max-width:860px;box-shadow:inset 0 -6px 0 #062021,0 10px 30px #0004}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:14px 16px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 3px 10px #0003}
+.lcd .big{font-size:clamp(38px,11vw,64px);line-height:1;letter-spacing:.04em;white-space:nowrap}
+.lcd .lab{font-size:13px;opacity:.75}
+.mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.mrow div{background:#ffffff12;border-radius:10px;padding:10px 12px;color:#e8f2f1}
+.mrow b{display:block;font-size:clamp(18px,4.5vw,24px);font-weight:500;white-space:nowrap}
+.mrow span{font-size:13px;color:#a9c6c5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+h2{font-size:22px;margin:0 0 12px;line-height:1.15}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+input,select,textarea{width:100%;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
+textarea{min-height:88px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{font:500 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#062021)}
+button.ghost{background:transparent;color:inherit;border-color:#ffffff40}
+button.danger{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.calc{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:clamp(28px,7vw,40px);line-height:1.1;margin-top:12px;white-space:nowrap}
+.calc small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--mute);display:block}
+.note{font-size:14px;color:var(--mute)}
+.msg{font-size:15px;margin-top:10px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:500;color:var(--mute);text-align:left;font-size:13px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
+.chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.chip.paid{color:var(--ok)}.chip.sent{color:var(--acc)}.chip.draft{color:var(--mute)}
+.bars{display:grid;gap:6px}
+.brow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:13px}
+.brow i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.brow span{white-space:nowrap}.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.warn{color:var(--warn);font-size:14px}
+.lock{min-height:100vh;display:grid;place-items:center;background:var(--band);padding:20px}
+.lock .card{max-width:420px;width:100%}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:14px;z-index:5}
+.modal .card{max-width:560px;width:100%;max-height:92vh;overflow:auto;margin:0}
+.hide{display:none!important}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow div:last-child{grid-column:span 2}table{font-size:14px}.hm{display:none}}
+@media(prefers-reduced-motion:no-preference){.lcd .big{transition:opacity .3s}}
+</style>
+</head>
+<body>
+
+<div id="lockView" class="lock">
+  <div class="card">
+    <h2 id="lockTitle">EV charge invoices</h2>
+    <p class="note" id="lockIntro">Checking for your saved data…</p>
+    <form id="lockForm" class="hide">
+      <label>Passphrase<input type="password" id="pass1" autocomplete="current-password" required></label>
+      <label id="pass2wrap" class="hide" style="margin-top:10px">Type it again<input type="password" id="pass2" autocomplete="new-password"></label>
+      <div class="row"><button class="pri" id="lockBtn" type="submit">Unlock</button></div>
+      <p class="msg" id="lockMsg"></p>
+    </form>
+  </div>
+</div>
+
+<div id="appView" class="hide">
+  <div class="top">
+    <div class="bar"><h1>EV charge invoices</h1>
+      <div class="row" style="margin:0"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
+    <div class="meter">
+      <div class="lcd"><div class="lab">Last meter reading (kWh)</div><div class="big" id="lcdRead">0000.00</div></div>
+      <div class="mrow">
+        <div><span>This year</span><b id="mYear">£0.00</b></div>
+        <div><span>Unpaid</span><b id="mUnpaid">£0.00</b></div>
+        <div><span>Last invoice</span><b id="mLast">–</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card" id="emptyCard">
+      <h2>Bring in your spreadsheet</h2>
+      <p class="note">Pick your Excel invoice file and every month will be loaded in. You only need to do this once.</p>
+      <div class="row"><button class="pri imp" type="button">Import from Excel</button></div>
+    </div>
+
+    <form class="card" id="newForm">
+      <h2>New month</h2>
+      <div class="grid">
+        <label>Meter reading now (kWh)<input id="nEnd" type="number" step="0.01" inputmode="decimal" required></label>
+        <label>Previous reading<input id="nStart" type="number" step="0.01" inputmode="decimal" required></label>
+        <label>Rate (£ per kWh)<input id="nRate" type="number" step="0.001" inputmode="decimal" required></label>
+        <label>Month it covers<input id="nPeriod" type="month" required></label>
+        <label>Invoice date<input id="nDate" type="date" required></label>
+        <label>Invoice number<input id="nNo" required></label>
+      </div>
+      <div class="calc" id="nCalc">0.00 kWh · £0.00<small>to invoice</small></div>
+      <div class="row"><button class="pri" type="submit">Save invoice</button></div>
+      <p class="msg" id="newMsg"></p>
+    </form>
+
+    <div class="card" id="chartCard">
+      <h2>kWh charged, last 12 months</h2>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="card">
+      <h2>Invoices</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Month</th><th class="hm">No.</th><th class="n">kWh</th><th class="n">Amount</th><th>Status</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice detail -->
+<div class="modal hide" id="invModal"><form class="card" id="invForm">
+  <h2 id="invTitle">Invoice</h2>
+  <div class="grid">
+    <label>Invoice number<input id="eNo" required></label>
+    <label>Invoice date<input id="eDate" type="date" required></label>
+    <label>Month it covers<input id="ePeriod" type="month" required></label>
+    <label>Start reading<input id="eStart" type="number" step="0.01" required></label>
+    <label>End reading<input id="eEnd" type="number" step="0.01" required></label>
+    <label>Rate (£/kWh)<input id="eRate" type="number" step="0.001" required></label>
+    <label>Status<select id="eStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+  </div>
+  <label style="margin-top:10px">Note<input id="eNote"></label>
+  <div class="calc" id="eCalc"></div>
+  <div class="row"><button class="pri" type="submit">Save changes</button><button type="button" id="ePdf">Download PDF</button><button type="button" id="eClose">Close</button><button type="button" class="danger" id="eDel">Delete</button></div>
+  <p class="msg" id="invMsg"></p>
+</form></div>
+
+<!-- Import preview -->
+<div class="modal hide" id="impModal"><div class="card">
+  <h2>Check before importing</h2>
+  <p class="note" id="impSummary"></p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">kWh</th><th class="n">£</th></tr></thead>
+    <tbody id="impRows"></tbody>
+  </table></div>
+  <div id="impWarn"></div>
+  <label class="row" style="color:var(--ink)"><input type="checkbox" id="impPaid" style="width:auto;min-height:0;margin:0"> These have all been paid</label>
+  <div class="row"><button class="pri" id="impGo" type="button">Import ticked rows</button><button id="impCancel" type="button">Cancel</button></div>
+</div></div>
+
+<!-- Settings -->
+<div class="modal hide" id="setModal"><form class="card" id="setForm">
+  <h2>Settings</h2>
+  <label>Your name / business<input id="sFromName"></label>
+  <label style="margin-top:10px">Your address and phone (one per line)<textarea id="sFromLines"></textarea></label>
+  <label style="margin-top:10px">Bill to<input id="sToName"></label>
+  <label style="margin-top:10px">Their address and email (one per line)<textarea id="sToLines"></textarea></label>
+  <div class="grid" style="margin-top:10px">
+    <label>Customer ID<input id="sToId"></label>
+    <label>Usual rate (£/kWh)<input id="sRate" type="number" step="0.001"></label>
+    <label>Terms<input id="sTerms"></label>
+  </div>
+  <label style="margin-top:10px">Contact line at the bottom<input id="sContact"></label>
+  <div class="row"><button class="pri" type="submit">Save settings</button><button type="button" id="sClose">Close</button></div>
+  <p class="msg" id="setMsg"></p>
+  <h2 style="margin-top:22px">Data</h2>
+  <p class="note" id="storeNote"></p>
+  <div class="row"><button type="button" class="imp">Import from Excel</button><button type="button" id="bkSave">Download backup</button><button type="button" id="bkLoad">Restore backup</button></div>
+  <label style="margin-top:10px">Backup’s passphrase (only if it’s different from today’s)<input type="password" id="bkPass" autocomplete="off"></label>
+  <h2 style="margin-top:22px">Change passphrase</h2>
+  <div class="grid"><label>New passphrase<input type="password" id="cp1" autocomplete="new-password"></label><label>Again<input type="password" id="cp2" autocomplete="new-password"></label></div>
+  <div class="row"><button type="button" id="cpGo">Change passphrase</button></div>
+  <p class="msg" id="dataMsg"></p>
+</form></div>
+
+<input type="file" id="xlsFile" accept=".xlsx,.xls,.xlsm" class="hide">
+<input type="file" id="bkFile" accept=".json" class="hide">
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder();
+const ITER=600000,LS='ev-invoices-vault';
+const S={key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
+const gbp=n=>'£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const kwhOf=i=>Math.max(0,Math.round((i.end-i.start)*100)/100);
+const amtOf=i=>Math.round(kwhOf(i)*i.rate*100)/100;
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const perLabel=p=>{if(!p)return'–';const[y,m]=p.split('-');return MON[+m-1]+' '+y};
+const fmtDate=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
+
+/* ---------- crypto ---------- */
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function deriveKey(pass,salt,iter){const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},S.key,enc.encode(JSON.stringify(obj)));return{app:'ev-invoices',v:1,kdf:'PBKDF2-SHA256',iter:S.iter,salt:b64(S.salt),iv:b64(iv),ct:b64(ct),updated:new Date().toISOString()}}
+async function unseal(env,pass){const salt=unb64(env.salt);const key=await deriveKey(pass,salt,env.iter);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv)},key,unb64(env.ct));return{key,salt,iter:env.iter,data:JSON.parse(dec.decode(pt))}}
+
+/* ---------- storage: encrypted blob only, kept in this browser ---------- */
+let saving=Promise.resolve();
+function persist(){
+  saving=saving.then(async()=>{
+    const env=await seal(S.data);S.env=env;
+    localStorage.setItem(LS,JSON.stringify(env));
+  }).catch(()=>toast('Could not save. Your browser may be full or in private mode.','err'));
+  return saving;
+}
+function toast(t,cls){const m=$('newMsg');m.textContent=t;m.className='msg '+(cls||'ok');clearTimeout(toast.t);toast.t=setTimeout(()=>{m.textContent=''},6000)}
+async function connect(){
+  let env=null;
+  try{const l=localStorage.getItem(LS);if(l)env=JSON.parse(l)}catch(e){}
+  S.env=env;showLock();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+function showLock(msg){
+  $('appView').classList.add('hide');$('lockView').classList.remove('hide');
+  ['invModal','impModal','setModal'].forEach(i=>$(i).classList.add('hide'));
+  $('lockForm').classList.remove('hide');$('pass1').value='';$('pass2').value='';
+  const fresh=!S.env;
+  $('lockTitle').textContent=fresh?'Set up your private invoices':'EV charge invoices';
+  $('lockIntro').textContent=fresh?'Choose a passphrase. Everything is scrambled with it before it is saved, so nobody else can read it. If you forget it, the data can’t be recovered, so keep a backup.':'Enter your passphrase to unlock.';
+  $('pass2wrap').classList.toggle('hide',!fresh);$('pass2').required=fresh;
+  $('lockBtn').textContent=fresh?'Create and open':'Unlock';
+  $('lockMsg').textContent=msg||'';$('lockMsg').className='msg';
+  setTimeout(()=>$('pass1').focus(),50);
+}
+$('lockForm').addEventListener('submit',async e=>{
+  e.preventDefault();const p=$('pass1').value,m=$('lockMsg');
+  m.className='msg';m.textContent='Working…';
+  try{
+    if(!S.env){
+      if(p.length<8){m.className='msg err';m.textContent='Use at least 8 characters — a short phrase is best.';return}
+      if(p!==$('pass2').value){m.className='msg err';m.textContent='The two don’t match.';return}
+      S.salt=crypto.getRandomValues(new Uint8Array(16));S.iter=ITER;S.key=await deriveKey(p,S.salt,ITER);
+      S.data={v:1,settings:{fromName:'',fromLines:[],toName:'',toLines:[],toId:'',rate:0.075,terms:'Due Upon Receipt',contact:''},invoices:[]};
+      await persist();
+    }else{
+      const r=await unseal(S.env,p);S.key=r.key;S.salt=r.salt;S.iter=r.iter;S.data=r.data;
+    }
+    $('pass1').value='';$('pass2').value='';
+    $('lockView').classList.add('hide');$('appView').classList.remove('hide');render();resetIdle();
+  }catch(err){m.className='msg err';m.textContent='That passphrase didn’t work.'}
+});
+function lock(){S.key=null;S.data=null;S.editing=null;showLock('Locked.')}
+$('lockNow').addEventListener('click',lock);
+let idle;function resetIdle(){clearTimeout(idle);if(S.key)idle=setTimeout(()=>lock(),10*60*1000)}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
+
+/* ---------- main view ---------- */
+const sorted=()=>[...S.data.invoices].sort((a,b)=>(a.period+a.date+a.no).localeCompare(b.period+b.date+b.no));
+function nextNo(){let max=0,pre='E',w=3;S.data.invoices.forEach(i=>{const m=/^(\D*)(\d+)$/.exec(i.no||'');if(m&&+m[2]>max){max=+m[2];pre=m[1];w=m[2].length}});return pre+String(max+1).padStart(w,'0')}
+function render(){
+  const inv=sorted(),last=inv[inv.length-1];
+  $('emptyCard').classList.toggle('hide',inv.length>0);
+  $('lcdRead').textContent=last?last.end.toFixed(2).padStart(7,'0'):'0000.00';
+  const y=String(new Date().getFullYear());
+  $('mYear').textContent=gbp(inv.filter(i=>i.date.startsWith(y)).reduce((s,i)=>s+amtOf(i),0));
+  $('mUnpaid').textContent=gbp(inv.filter(i=>i.status!=='paid').reduce((s,i)=>s+amtOf(i),0));
+  $('mLast').textContent=last?last.no+' · '+gbp(amtOf(last)):'–';
+  const d=new Date();
+  $('nStart').value=last?last.end:'';$('nEnd').value='';$('nRate').value=S.data.settings.rate||0.075;
+  $('nPeriod').value=last&&last.period?(()=>{let[yy,mm]=last.period.split('-').map(Number);mm++;if(mm>12){mm=1;yy++}return yy+'-'+pad(mm)})():d.getFullYear()+'-'+pad(d.getMonth()+1);$('nDate').value=today();$('nNo').value=nextNo();
+  calcNew();
+  $('list').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+kwhOf(i).toFixed(2)+'</td><td class="n">'+gbp(amtOf(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
+  const last12=inv.slice(-12),mx=Math.max(1,...last12.map(kwhOf));
+  $('chartCard').classList.toggle('hide',!inv.length);
+  $('bars').innerHTML=last12.map(i=>'<div class="brow"><span>'+esc(perLabel(i.period))+'</span><i style="width:'+(kwhOf(i)/mx*100).toFixed(1)+'%"></i><span>'+Math.round(kwhOf(i))+' kWh</span></div>').join('');
+}
+function calcNew(){const i={start:+$('nStart').value||0,end:+$('nEnd').value||0,rate:+$('nRate').value||0};$('nCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))+'<small>to invoice</small>'}
+['nStart','nEnd','nRate'].forEach(id=>$(id).addEventListener('input',calcNew));
+$('newForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const i={id:crypto.randomUUID(),no:$('nNo').value.trim(),date:$('nDate').value,period:$('nPeriod').value,start:+$('nStart').value,end:+$('nEnd').value,rate:+$('nRate').value,status:'sent',note:''};
+  if(i.end<=i.start){toast('The new reading should be higher than the previous one.','err');return}
+  if(S.data.invoices.some(x=>x.no===i.no)){toast('Invoice '+i.no+' already exists.','err');return}
+  S.data.invoices.push(i);await persist();render();toast('Saved '+i.no+' — '+gbp(amtOf(i))+'. Tap it below to download the PDF.');
+});
+
+/* ---------- invoice detail ---------- */
+$('list').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openInv(tr.dataset.id)});
+function openInv(id){
+  const i=S.data.invoices.find(x=>x.id===id);if(!i)return;S.editing=id;
+  $('invTitle').textContent='Invoice '+i.no;
+  $('eNo').value=i.no;$('eDate').value=i.date;$('ePeriod').value=i.period;$('eStart').value=i.start;$('eEnd').value=i.end;$('eRate').value=i.rate;$('eStatus').value=i.status;$('eNote').value=i.note||'';
+  $('invMsg').textContent='';calcE();$('invModal').classList.remove('hide');
+}
+function readE(){return{no:$('eNo').value.trim(),date:$('eDate').value,period:$('ePeriod').value,start:+$('eStart').value,end:+$('eEnd').value,rate:+$('eRate').value,status:$('eStatus').value,note:$('eNote').value.trim()}}
+function calcE(){const i=readE();$('eCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))}
+['eStart','eEnd','eRate'].forEach(id=>$(id).addEventListener('input',calcE));
+$('invForm').addEventListener('submit',async e=>{e.preventDefault();const i=S.data.invoices.find(x=>x.id===S.editing);Object.assign(i,readE());await persist();render();$('invMsg').className='msg ok';$('invMsg').textContent='Saved.'});
+$('eClose').addEventListener('click',()=>$('invModal').classList.add('hide'));
+$('eDel').addEventListener('click',async e=>{
+  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete';S.data.invoices=S.data.invoices.filter(x=>x.id!==S.editing);await persist();render();$('invModal').classList.add('hide');
+});
+
+/* ---------- files out: share sheet on phones, download elsewhere ---------- */
+async function save(filename,data,msgEl){
+  const type=filename.endsWith('.pdf')?'application/pdf':'application/json';const blob=new Blob([data],{type});
+  try{const file=new File([blob],filename,{type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){await navigator.share({files:[file],title:filename});msgEl.className='msg ok';msgEl.textContent='Ready: '+filename;return}
+  }catch(e){if(e&&e.name==='AbortError'){msgEl.className='msg';msgEl.textContent='Cancelled.';return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msgEl.className='msg ok';msgEl.textContent='Downloaded '+filename+'.';
+}
+
+/* ---------- tiny PDF maker (A4, Helvetica) ---------- */
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const PH=841.89,pt=v=>(v*72/25.4);
+class MiniPdf{
+  constructor(){this.ops=[];this.f='F1';this.sz=16;this.tc='0 0 0';this.fc='0 0 0';this.dc='0 0 0'}
+  col(r,g,b){return[r,g,b].map(v=>(v/255).toFixed(3)).join(' ')}
+  setFont(_,st){this.f=st==='bold'?'F2':'F1'} setFontSize(s){this.sz=s}
+  setTextColor(r,g,b){this.tc=this.col(r,g,b)} setFillColor(r,g,b){this.fc=this.col(r,g,b)} setDrawColor(r,g,b){this.dc=this.col(r,g,b)}
+  enc(s){let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(c===8212||c===8211)c=45;else if(c===8216||c===8217)c=39;else if(c===8220||c===8221)c=34;if(c>255||(c>126&&c<160)||c<32)c=63;o+=String.fromCharCode(c)}return o}
+  width(s){const W=this.f==='F2'?HB:HW;let w=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);w+=(c>=32&&c<=126)?W[c-32]:556}return w*this.sz/1000}
+  text(s,x,y,o={}){s=this.enc(s);let X=pt(x);const w=this.width(s);if(o.align==='right')X-=w;else if(o.align==='center')X-=w/2;
+    this.ops.push('BT /'+this.f+' '+this.sz+' Tf '+this.tc+' rg '+X.toFixed(2)+' '+(PH-pt(y)).toFixed(2)+' Td ('+s.replace(/[\\()]/g,'\\$&')+') Tj ET')}
+  rect(x,y,w,h){this.ops.push(this.fc+' rg '+pt(x).toFixed(2)+' '+(PH-pt(y+h)).toFixed(2)+' '+pt(w).toFixed(2)+' '+pt(h).toFixed(2)+' re f')}
+  line(x1,y1,x2,y2){this.ops.push(this.dc+' RG 0.6 w '+pt(x1).toFixed(2)+' '+(PH-pt(y1)).toFixed(2)+' m '+pt(x2).toFixed(2)+' '+(PH-pt(y2)).toFixed(2)+' l S')}
+  output(){
+    const c=this.ops.join('\n');
+    const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+      '<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream'];
+    let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
+    objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+    const xref=out.length;
+    out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+    const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u.buffer;
+  }
+}
+
+/* ---------- tiny Excel (.xlsx) reader ---------- */
+const XL={decode_cell(a){const m=/^([A-Z]+)(\d+)$/.exec(a);let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;return{r:+m[2]-1,c:c-1}},
+  encode_cell(o){let c=o.c+1,s='';while(c>0){const k=(c-1)%26;s=String.fromCharCode(65+k)+s;c=Math.floor((c-1)/26)}return s+(o.r+1)}};
+async function unzip(buf){
+  const d=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;
+  while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('not a zip');
+  const n=d.getUint16(e+10,true);let p=d.getUint32(e+16,true);const files={};
+  for(let i=0;i<n;i++){const method=d.getUint16(p+10,true),csize=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true);
+    files[dec.decode(u.subarray(p+46,p+46+nl))]={method,csize,lo};p+=46+nl+xl+cl}
+  return async name=>{const f=files[name];if(!f)return null;const ln=d.getUint16(f.lo+26,true),lx=d.getUint16(f.lo+28,true),st=f.lo+30+ln+lx;
+    const data=u.subarray(st,st+f.csize);if(f.method===0)return dec.decode(data);
+    const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return dec.decode(await new Response(ds).arrayBuffer())};
+}
+async function readXlsx(buf){
+  const get=await unzip(buf);const P=s=>new DOMParser().parseFromString(s,'application/xml');const T=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  const wbx=P(await get('xl/workbook.xml')),rels=P(await get('xl/_rels/workbook.xml.rels'));const rmap={};
+  T(rels,'Relationship').forEach(r=>rmap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssx=await get('xl/sharedStrings.xml');const ss=ssx?T(P(ssx),'si').map(si=>T(si,'t').map(t=>t.textContent).join('')):[];
+  const out={SheetNames:[],Sheets:{}};
+  for(const s of T(wbx,'sheet')){
+    const name=s.getAttribute('name');const rid=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id');
+    let t=rmap[rid];if(!t)continue;t=t.startsWith('/')?t.slice(1):'xl/'+t;const x=await get(t);if(!x)continue;const ws={};
+    T(P(x),'c').forEach(c=>{const r=c.getAttribute('r'),ty=c.getAttribute('t'),vEl=T(c,'v')[0];let v;
+      if(ty==='s')v=vEl?ss[+vEl.textContent]:undefined;else if(ty==='inlineStr')v=T(c,'t').map(t=>t.textContent).join('');
+      else if(ty==='str'||ty==='e')v=vEl?vEl.textContent:undefined;else if(ty==='b')v=vEl?vEl.textContent==='1':undefined;else v=vEl?+vEl.textContent:undefined;
+      if(r&&v!==undefined&&v!=='')ws[r]={v}});
+    out.SheetNames.push(name);out.Sheets[name]=ws;
+  }
+  return out;
+}
+
+/* ---------- PDF invoice ---------- */
+$('ePdf').addEventListener('click',async()=>{
+  const m=$('invMsg');const i={...S.data.invoices.find(x=>x.id===S.editing),...readE()};const st=S.data.settings;
+    const doc=new MiniPdf();const L=20,R=190;let y=24;
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(st.fromName||'',L,y);
+  doc.setFontSize(26);doc.setTextColor(15,61,62);doc.text('INVOICE',R,y,{align:'right'});doc.setTextColor(20,20,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);(st.fromLines||[]).forEach((l,k)=>doc.text(l,L,y+7+k*5));
+  const box=(lab,val,x,yy)=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(90,110,110);doc.text(lab,x,yy);doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(20,20,20);doc.text(String(val),x,yy+5.5)};
+  box('INVOICE #',i.no,125,y+10);box('DATE',fmtDate(i.date),160,y+10);
+  box('CUSTOMER ID',st.toId||'',125,y+24);box('TERMS',st.terms||'',160,y+24);
+  y=y+34;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text('BILL TO',L,y);doc.setTextColor(20,20,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(st.toName||'',L,y+6);doc.setFontSize(10);(st.toLines||[]).forEach((l,k)=>doc.text(l,L,y+11+k*5));
+  box('START KWH',i.start.toFixed(2),125,y+14);box('END KWH',i.end.toFixed(2),160,y+14);
+  y=Math.max(y+16+(st.toLines||[]).length*5,y+30)+8;
+  doc.setFillColor(15,61,62);doc.rect(L,y,R-L,8,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(9);
+  doc.text('DESCRIPTION',L+3,y+5.4);doc.text('KWH',118,y+5.4,{align:'right'});doc.text('RATE (£/KWH)',152,y+5.4,{align:'right'});doc.text('AMOUNT',R-3,y+5.4,{align:'right'});
+  doc.setTextColor(20,20,20);doc.setFont('helvetica','normal');doc.setFontSize(11);y+=15;
+  doc.text('Electric vehicle charge - '+perLabel(i.period),L+3,y);doc.text(kwhOf(i).toFixed(2),118,y,{align:'right'});doc.text(String(i.rate),152,y,{align:'right'});doc.text(gbp(amtOf(i)),R-3,y,{align:'right'});
+  if(i.note){doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text(i.note,L+3,y+5);doc.setTextColor(20,20,20);doc.setFontSize(11)}
+  y+=10;doc.setDrawColor(200,210,208);doc.line(L,y,R,y);y+=8;
+  doc.text('Subtotal',152,y,{align:'right'});doc.text(gbp(amtOf(i)),R-3,y,{align:'right'});y+=8;
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOTAL',152,y,{align:'right'});doc.text(gbp(amtOf(i)),R-3,y,{align:'right'});
+  if(i.status==='paid'){doc.setFontSize(11);doc.setTextColor(29,122,60);doc.text('Paid in full - thank you',L+3,y);doc.setTextColor(20,20,20)}
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Thank you for your business!',L,262);
+  doc.setFontSize(9);doc.setTextColor(90,110,110);doc.text('If you have any questions about this invoice, please contact',105,272,{align:'center'});if(st.contact)doc.text(st.contact,105,277,{align:'center'});
+  await save(i.no+' EV charge '+perLabel(i.period)+'.pdf',doc.output('arraybuffer'),m);
+});
+
+/* ---------- Excel import ---------- */
+document.querySelectorAll('.imp').forEach(b=>b.addEventListener('click',()=>{$('xlsFile').value='';$('xlsFile').click()}));
+const LABELS={'invoice #':'no','date':'date','start kwh':'start','end kwh':'end','kwh cost (£)':'rate'};
+function parseSheetName(n){const m=/^([A-Za-z]{3})[a-z]*[\s\-_]*'?(\d{2}|\d{4})$/.exec(n.trim());if(!m)return null;const mi=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase());if(mi<0)return null;const y=m[2].length===2?2000+ +m[2]:+m[2];return y+'-'+pad(mi+1)}
+function parseDate(v,warn){
+  if(typeof v==='number'){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+  const m=/(\d{1,2})\D+(\d{1,3})\D+(\d{4})/.exec(String(v||''));if(!m)return null;
+  let dd=+m[1],mm=+m[2],yy=+m[3];if(mm<1||mm>12)return null;const max=new Date(Date.UTC(yy,mm,0)).getUTCDate();
+  if(dd>max||m[2].length>2){warn.push('date “'+v+'” read as '+pad(Math.min(dd,max))+'/'+pad(mm)+'/'+yy);dd=Math.min(dd,max)}
+  return yy+'-'+pad(mm)+'-'+pad(dd);
+}
+$('xlsFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const m=$('dataMsg');
+  toast('Reading '+f.name+'…','ok');
+  let wb;try{wb=await readXlsx(await f.arrayBuffer())}catch(err){toast('That file couldn’t be read as Excel.','err');return}
+  const rows=[];let header=null;
+  wb.SheetNames.forEach(name=>{
+    const ws=wb.Sheets[name];const got={},warn=[];
+    Object.keys(ws).forEach(a=>{if(a[0]==='!')return;const c=ws[a];const k=typeof c.v==='string'&&LABELS[c.v.trim().toLowerCase()];if(!k||got[k]!==undefined)return;
+      const rc=XL.decode_cell(a);let below=null;for(let r=1;r<=3&&below==null;r++){const b=ws[XL.encode_cell({r:rc.r+r,c:rc.c})];if(b&&b.v!==''&&b.v!=null)below=b.v}
+      if(k==='rate'){const rr=ws[XL.encode_cell({r:rc.r+1,c:rc.c})];below=rr?rr.v:below}
+      got[k]=below});
+    if(got.end==null||isNaN(+got.end))return;
+    const per=parseSheetName(name);const date=parseDate(got.date,warn);
+    const r={sheet:name,no:String(got.no||'').trim(),date:date||(per?per+'-28':today()),period:per||(date?date.slice(0,7):''),start:+got.start||0,end:+got.end,rate:+got.rate||S.data.settings.rate||0.075,warn,ok:true};
+    if(!date)warn.push('no valid date found');
+    rows.push(r);
+    const A=c=>ws[c]&&ws[c].v!=null?String(ws[c].v).trim():'';
+    header={fromName:A('A1'),fromLines:['A2','A3','A4'].map(A).filter(Boolean),toName:A('A8'),toLines:['A9','A10','A11','A12','A13'].map(A).filter(Boolean),toId:'',contact:''};
+    Object.keys(ws).forEach(a=>{const v=ws[a]&&ws[a].v;if(v==='CUSTOMER ID'){const rc=XL.decode_cell(a);const b=ws[XL.encode_cell({r:rc.r+1,c:rc.c})];if(b)header.toId=String(b.v)}if(typeof v==='string'&&/please contact/i.test(v)){const rc=XL.decode_cell(a);const b=ws[XL.encode_cell({r:rc.r+1,c:rc.c})];if(b)header.contact=String(b.v)}});
+  });
+  if(!rows.length){toast('No invoice sheets found in that file.','err');return}
+  // the same invoice number twice: keep the newest, untick the older one (usually the blank template)
+  rows.forEach(r=>{const twin=rows.find(o=>o!==r&&o.no&&o.no===r.no&&o.date>r.date);if(twin){r.ok=false;r.warn.push('same number as “'+twin.sheet+'” — looks like the template')}});
+  rows.sort((a,b)=>(a.period+a.date).localeCompare(b.period+b.date));
+  let prev=null;rows.forEach(r=>{if(!r.ok)return;
+    if(prev&&r.start===prev.start&&r.end===prev.end){r.ok=false;r.warn.push('same readings as “'+prev.sheet+'” — charged twice?');return}
+    if(prev&&Math.abs(r.start-prev.end)>0.005)r.warn.push('starts at '+r.start+' but the previous one ended at '+prev.end);
+    if(prev&&r.period===prev.period)r.warn.push('same month as “'+prev.sheet+'”');
+    prev=r});
+  S.imp=rows;S.impHeader=header;showImport();
+});
+function showImport(){
+  const rows=S.imp;
+  $('impSummary').textContent=rows.length+' monthly invoices found. Untick anything you don’t want. Rows with a note need a quick look.';
+  $('impRows').innerHTML=rows.map((r,k)=>'<tr><td><input type="checkbox" data-k="'+k+'" style="width:auto;min-height:0;margin:0"'+(r.ok?' checked':'')+'></td><td>'+esc(r.sheet)+'</td><td>'+esc(r.no)+'</td><td>'+esc(fmtDate(r.date))+'</td><td class="n">'+kwhOf(r).toFixed(2)+'</td><td class="n">'+gbp(amtOf(r))+'</td></tr>'+(r.warn.length?'<tr><td></td><td colspan="5" class="warn">'+esc(r.warn.join('; '))+'</td></tr>':'')).join('');
+  $('impWarn').innerHTML='';
+  $('setModal').classList.add('hide');$('impModal').classList.remove('hide');
+}
+$('impRows').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=null)S.imp[+k].ok=e.target.checked});
+$('impCancel').addEventListener('click',()=>$('impModal').classList.add('hide'));
+$('impGo').addEventListener('click',async()=>{
+  const paid=$('impPaid').checked;let n=0;
+  S.imp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,start:r.start,end:r.end,rate:r.rate,status:paid?'paid':'sent',note:''};
+    const ex=S.data.invoices.findIndex(x=>x.no&&x.no===r.no);if(ex>=0){rec.id=S.data.invoices[ex].id;S.data.invoices[ex]=rec}else S.data.invoices.push(rec);n++});
+  const st=S.data.settings,h=S.impHeader||{};
+  ['fromName','toName','toId','contact'].forEach(k=>{if(!st[k]&&h[k])st[k]=h[k]});
+  ['fromLines','toLines'].forEach(k=>{if(!(st[k]||[]).length&&(h[k]||[]).length)st[k]=h[k]});
+  const lastRate=S.imp.filter(r=>r.ok).slice(-1)[0];if(lastRate)st.rate=lastRate.rate;
+  await persist();$('impModal').classList.add('hide');render();toast('Imported '+n+' invoices. Check Settings to see the details picked up for the invoice header.');
+});
+
+/* ---------- settings ---------- */
+$('setBtn').addEventListener('click',()=>{
+  const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
+  $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
+  $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup)+'.':'You haven’t made a backup yet.');
+  $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
+});
+$('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));
+$('setForm').addEventListener('submit',async e=>{e.preventDefault();const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  Object.assign(S.data.settings,{fromName:$('sFromName').value.trim(),fromLines:lines('sFromLines'),toName:$('sToName').value.trim(),toLines:lines('sToLines'),toId:$('sToId').value.trim(),rate:+$('sRate').value||0.075,terms:$('sTerms').value.trim(),contact:$('sContact').value.trim()});
+  await persist();render();$('setMsg').className='msg ok';$('setMsg').textContent='Saved.'});
+$('bkSave').addEventListener('click',async()=>{const env=JSON.stringify(S.env);await save('ev-invoices-backup-'+today()+'.json',env,$('dataMsg'));if(/msg ok/.test($('dataMsg').className)){S.data.settings.lastBackup=today();await persist()}});
+$('bkLoad').addEventListener('click',()=>{$('bkFile').value='';$('bkFile').click()});
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files[0],m=$('dataMsg');if(!f)return;
+  try{const env=JSON.parse(await f.text());if(env.app!=='ev-invoices')throw 0;
+    const p=$('bkPass').value;let r;
+    if(p)r=await unseal(env,p);else{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv)},await deriveKeyFor(env),unb64(env.ct)).catch(()=>null);if(!pt){m.className='msg err';m.textContent='This backup uses a different passphrase. Type it in the box above, then restore again.';return}r={data:JSON.parse(dec.decode(pt))}}
+    S.data=r.data;await persist();render();$('bkPass').value='';m.className='msg ok';m.textContent='Backup restored ('+S.data.invoices.length+' invoices). It now uses your current passphrase.';
+  }catch(err){m.className='msg err';m.textContent='Couldn’t open that backup. Check it’s the right file and passphrase.'}
+});
+async function deriveKeyFor(env){if(env.salt===b64(S.salt))return S.key;throw 0}
+$('cpGo').addEventListener('click',async()=>{const a=$('cp1').value,b=$('cp2').value,m=$('dataMsg');
+  if(a.length<8){m.className='msg err';m.textContent='Use at least 8 characters.';return}if(a!==b){m.className='msg err';m.textContent='The two don’t match.';return}
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.iter=ITER;S.key=await deriveKey(a,S.salt,ITER);await persist();$('cp1').value='';$('cp2').value='';m.className='msg ok';m.textContent='Passphrase changed. Older backups still open with the old one.'});
+
+connect();
+}
+</script>
+</body>
+</html>
