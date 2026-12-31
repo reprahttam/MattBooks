@@ -129,7 +129,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* invoice lines: compact rows, tap to edit */
 .ln{border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--panel)}
-.ln.paye{border-style:dashed}
+.ln.paye,.ln.cis{border-style:dashed}
 .ln-s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px;cursor:pointer;width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit}
 .ln-s .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ln-s .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -194,12 +194,12 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 <div id="appView" class="hide">
   <header class="top">
-    <div class="bar"><h1>MattBooks</h1>
+    <div class="bar"><h1 id="appName">MattBooks</h1>
       <div class="btns"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabSv">Services</button><button type="button" role="tab" id="tabEv">EV</button></div>
+    <div class="tabs" id="tabsRow" role="tablist"><button type="button" role="tab" id="tabSv">Services</button><button type="button" role="tab" id="tabEv">EV</button></div>
     <div class="sum" id="svTop">
       <div class="lab" id="svTyLab">This tax year · invoiced</div><div class="big" id="svTyNet">£0.00</div>
-      <div class="tiles"><div><span>Days worked</span><b id="svDays">0</b></div><div><span>Service fees</span><b id="svFees">£0</b></div><div><span>PAYE taken off</span><b id="svPaye">£0</b></div></div>
+      <div class="tiles"><div><span>Days worked</span><b id="svDays">0</b></div><div><span>Service fees</span><b id="svFees">£0</b></div><div><span id="svPayeLab">Tax taken off</span><b id="svPaye">£0</b></div></div>
     </div>
     <div class="sum" id="evTop">
       <div class="lab">Last meter reading</div><div class="big" id="lcdRead">0.00 kWh</div>
@@ -220,7 +220,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <div class="wrap last" id="svWrap">
     <div class="card" id="svEmpty">
       <h2>Load your past service invoices</h2>
-      <p class="note">One time only: pick your old Calidad invoices spreadsheet and every month is loaded in. This disappears once they’re in.</p>
+      <p class="note">One time only: pick your old invoices spreadsheet and every month is loaded in. This disappears once they’re in.</p>
       <div class="actions one"><button class="btn pri" type="button" id="svImpBtn">Import from Excel</button></div>
     </div>
     <div class="card">
@@ -248,7 +248,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     </div>
     <div class="card">
       <h2>Invoice details</h2>
-      <p class="note">Your name and address, who it’s billed to, bank details, day rate, PAYE and the Site Diary link.</p>
+      <p class="note">Your name and address, who it’s billed to, bank details, day rate, tax (PAYE or CIS) and the Site Diary link.</p>
       <div class="actions one"><button type="button" class="btn" id="svSetBtn">Edit invoice details</button></div>
     </div>
   </div>
@@ -294,6 +294,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       <label class="f"><span>Invoice date</span><input id="svDate" type="date"></label>
       <label class="f"><span>Month it covers</span><input id="svPeriod" type="month"></label>
       <label class="f"><span>Status</span><select id="svStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+      <label class="f full"><span>Tax taken off</span><select id="svTax"><option value="none">None</option><option value="paye">PAYE</option><option value="cis">CIS</option></select></label>
     </div>
     <div class="h3row"><h3>Lines</h3><button type="button" class="btn small" id="svFill">Fill from Site Diary</button></div>
     <p class="msg" id="svFillMsg"></p>
@@ -378,8 +379,11 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       <label class="f full"><span>Address (one per line)</span><textarea id="ssToLines"></textarea></label>
       <label class="f full"><span>Terms</span><input id="ssTerms"></label>
       <label class="f"><span>Day rate (£)</span><input id="ssRate" type="number" step="0.01" inputmode="decimal"></label>
-      <label class="f"><span>PAYE each month (£)</span><input id="ssPaye" type="number" step="0.01" inputmode="decimal"></label>
+      <label class="f"><span>Tax taken off</span><select id="ssTax"><option value="none">None</option><option value="paye">PAYE</option><option value="cis">CIS</option></select></label>
+      <label class="f full" id="ssPayeWrap"><span>PAYE each month (£)</span><input id="ssPaye" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label class="f full" id="ssCisWrap"><span>CIS rate (%)</span><input id="ssCis" type="number" step="0.5" min="0" max="100" inputmode="decimal"></label>
     </div>
+    <p class="note hide" id="ssCisNote" style="margin-top:8px">Taken off labour (your work lines) only, not materials. 20% is the standard rate if you’re registered for CIS, 30% if you’re not.</p>
     <h3>Bank details on the invoice</h3>
     <div class="fields">
       <label class="f full"><span>Account name</span><input id="ssBankName"></label>
@@ -430,6 +434,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <p class="note" id="storeNote"></p>
     <div class="actions"><button type="button" class="btn pri" id="bkSave">Save a backup</button><button type="button" class="btn" id="bkLoad">Restore backup</button></div>
     <div class="fields" style="margin-top:12px"><label class="f full"><span>Backup’s passphrase (only if different from today’s)</span><input type="password" id="bkPass" autocomplete="off"></label></div>
+    <h3>This app</h3>
+    <div class="fields"><label class="f full"><span>App name</span><input id="appNameIn" maxlength="24" autocomplete="off" placeholder="MattBooks"></label></div>
+    <label class="chk"><input type="checkbox" id="evShow"> Show the EV tab</label>
     <h3>Invoices</h3>
     <div class="actions one"><button type="button" class="btn" id="allPaid">Mark every invoice as paid</button></div>
     <h3>Updates</h3>
@@ -455,7 +462,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
-const APP_VERSION='3.0',APP_DATE='31 Dec 2026';
+const APP_VERSION='3.1',APP_DATE='31 Dec 2026';
 const ITER=600000,LS='ev-invoices-vault';
 const S={tab:(()=>{try{return localStorage.getItem('mb-tab')||'sv'}catch(e){return'sv'}})(),key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
 const gbp=n=>{const v=Math.round(n*100)/100;return(v<0?'-£':'£')+Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
@@ -500,12 +507,14 @@ async function connect(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+const savedName=()=>{try{return localStorage.getItem('mb-name')||'MattBooks'}catch(e){return'MattBooks'}};
+function showName(){const n=S.data.settings.appName||'MattBooks';$('appName').textContent=n;document.title=n;try{localStorage.setItem('mb-name',n)}catch(e){}}
 function showLock(msg){
   $('appView').classList.add('hide');$('lockView').classList.remove('hide');
   ['invModal','impModal','setModal','evSetModal','svModal','svImpModal','svSetModal'].forEach(i=>$(i).classList.add('hide'));
   $('lockForm').classList.remove('hide');$('pass1').value='';$('pass2').value='';
   const fresh=!S.env;
-  $('lockTitle').textContent=fresh?'Set up your private invoices':'MattBooks';
+  $('lockTitle').textContent=fresh?'Set up your private invoices':savedName();
   $('lockIntro').textContent=fresh?'Choose a passphrase. Everything is scrambled with it before it is saved, so nobody else can read it. If you forget it, the data can’t be recovered, so keep a backup.':'Enter your passphrase to unlock.';
   $('pass2wrap').classList.toggle('hide',!fresh);$('pass2').required=fresh;
   $('lockBtn').textContent=fresh?'Create and open':'Unlock';
@@ -558,7 +567,7 @@ function render(){
   $('list').innerHTML=inv.slice().reverse().map(i=>listRow(i.id,perLabel(i.period),'Invoice '+i.no+' · '+kwhOf(i).toFixed(2)+' kWh',gbp(amtOf(i)),i.status)).join('')||'<li class="li empty">No invoices yet.</li>';
   const last12=inv.slice(-12),mx=Math.max(1,...last12.map(kwhOf));
   $('chartCard').classList.toggle('hide',!inv.length);
-  renderSv();setTab(S.tab||'sv');
+  renderSv();showName();$('tabsRow').classList.toggle('hide',!!S.data.settings.hideEv);setTab(S.data.settings.hideEv?'sv':S.tab||'sv');
   $('bars').innerHTML=last12.map(i=>'<div class="brow"><span>'+esc(perLabel(i.period))+'</span><i style="width:'+(kwhOf(i)/mx*100).toFixed(1)+'%"></i><span>'+Math.round(kwhOf(i))+' kWh</span></div>').join('');
 }
 const statusName=s=>s[0].toUpperCase()+s.slice(1);
@@ -780,7 +789,10 @@ $('evSetBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
   $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';$('setMsg').textContent='';openSheet('evSetModal');
 });
+$('appNameIn').addEventListener('change',async()=>{S.data.settings.appName=$('appNameIn').value.trim();render();await persist();toast('App name saved')});
+$('evShow').addEventListener('change',async()=>{S.data.settings.hideEv=!$('evShow').checked;render();await persist();toast(S.data.settings.hideEv?'EV tab hidden. Any EV invoices are kept.':'EV tab showing')});
 $('setBtn').addEventListener('click',()=>{
+  $('appNameIn').value=S.data.settings.appName||'';$('evShow').checked=!S.data.settings.hideEv;
   $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
   $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: a tidier, consistent layout; Services and EV invoices work the same way; saving closes the invoice.';
   $('dataMsg').textContent='';openSheet('setModal');
@@ -976,13 +988,21 @@ function decode(L,w,h){
 }
 
 /* =====================================================================
-   SERVICES — monthly day-rate invoices (billed to Michelle Harper)
+   SERVICES — monthly day-rate invoices
    ===================================================================== */
-const SV_DEFAULT={settings:{fromName:'',fromLines:[],toName:'',toLines:[],terms:'Due Upon Receipt',dayRate:200,paye:1047.5,bankName:'',sort:'',acc:'',contact:'',diaryUrl:'',diaryPin:'',jobLabels:{}},invoices:[]};
-function svD(){if(!S.data.services)S.data.services=JSON.parse(JSON.stringify(SV_DEFAULT));const s=S.data.services;s.settings={...SV_DEFAULT.settings,...s.settings};s.settings.jobLabels=s.settings.jobLabels||{};return s}
+const SV_DEFAULT={settings:{fromName:'',fromLines:[],toName:'',toLines:[],terms:'Due Upon Receipt',dayRate:'',taxMode:'',paye:0,cisRate:20,bankName:'',sort:'',acc:'',contact:'',diaryUrl:'',diaryPin:'',jobLabels:{}},invoices:[]};
+function svD(){if(!S.data.services)S.data.services=JSON.parse(JSON.stringify(SV_DEFAULT));const s=S.data.services;s.settings={...SV_DEFAULT.settings,...s.settings};
+  if(!s.settings.taxMode)s.settings.taxMode=+s.settings.paye?'paye':'none'; // before 3.1 it was always PAYE
+  s.settings.jobLabels=s.settings.jobLabels||{};return s}
 const r2=n=>Math.round((+n||0)*100)/100;
 const lnAmt=l=>l.amt!=null?r2(l.amt):r2((l.qty===''||l.qty==null?1:+l.qty)*(+l.unit||0));
 const invTotal=i=>r2((i.lines||[]).reduce((s,l)=>s+lnAmt(l),0));
+/* CIS comes off labour (work lines) only, never materials, and follows the lines as they change */
+const labourOf=i=>r2((i.lines||[]).filter(l=>l.kind==='work').reduce((s,l)=>s+lnAmt(l),0));
+function calcCis(i){i.lines.forEach(l=>{if(l.kind==='cis'){l.base=labourOf(i);l.unit=-r2(l.base*(+l.rate||0)/100);l.qty=''}})}
+const isTax=l=>l.kind==='paye'||l.kind==='cis';
+const taxOf=i=>{const l=(i.lines||[]).find(isTax);return l?l.kind:'none'};
+const taxLine=(mode,st)=>mode==='cis'?{id:crypto.randomUUID(),kind:'cis',desc:'CIS deduction',cust:'',qty:'',rate:st.cisRate,unit:0}:{id:crypto.randomUUID(),kind:'paye',desc:'PAYE',cust:'',qty:'',unit:-Math.abs(+st.paye||0)};
 const invDays=i=>(i.lines||[]).filter(l=>l.kind==='work').reduce((s,l)=>s+(+l.qty||0),0);
 const fmtDays=n=>(Math.round(n*100)/100).toString();
 const tyOf=period=>{const[y,m]=period.split('-').map(Number);return m>=4?y:y-1};
@@ -991,7 +1011,7 @@ const svSorted=()=>[...svD().invoices].sort((a,b)=>(a.period+a.date+String(a.no)
 function svNextNo(){let m=0;svD().invoices.forEach(i=>{const n=parseInt(String(i.no).replace(/\D/g,''),10);if(n>m)m=n});return String(m+1)}
 const thisMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const monthEnd=p=>{const[y,m]=p.split('-').map(Number);return p+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())};
-const KIND_ORDER={work:0,paye:1,extra:2,deduct:3};
+const KIND_ORDER={work:0,paye:1,extra:2,deduct:3,cis:4};
 const nf=n=>(Math.round(n*100)/100).toLocaleString('en-GB');
 const gbpS=n=>Number.isInteger(Math.round(n*100)/100)?(n<0?'-£':'£')+Math.abs(n).toLocaleString('en-GB'):gbp(n);
 const sortLines=ls=>ls.map((l,i)=>[l,i]).sort((a,b)=>(KIND_ORDER[a[0].kind]-KIND_ORDER[b[0].kind])||(a[1]-b[1])).map(x=>x[0]);
@@ -1014,12 +1034,14 @@ function renderSv(){
   const ty=tyOf(thisMonth()),inTy=inv.filter(i=>tyOf(i.period)===ty);
   const tot=svTotals(inTy);
   $('svTyLab').textContent='Tax year '+tyLabel(ty)+' · invoiced so far';
-  $('svTyNet').textContent=gbp(tot.net);$('svDays').textContent=fmtDays(tot.days);$('svFees').textContent=gbp0(tot.fees);$('svPaye').textContent=gbp0(tot.paye);
+  $('svTyNet').textContent=gbp(tot.net);$('svDays').textContent=fmtDays(tot.days);$('svFees').textContent=gbp0(tot.fees);$('svPaye').textContent=gbp0(tot.paye+tot.cis);
+  $('svPayeLab').textContent=tot.paye&&tot.cis?'Tax taken off':tot.cis||(!tot.paye&&sv.settings.taxMode==='cis')?'CIS taken off':tot.paye||sv.settings.taxMode==='paye'?'PAYE taken off':'Tax taken off';
   // this month
   const cm=thisMonth(),cur=inv.find(i=>i.period===cm);
   $('svCurTitle').textContent=fullMonth(cm);
   if(cur){$('svCurNote').textContent='Invoice '+cur.no+' · '+statusName(cur.status)+' · '+fmtDays(invDays(cur))+' days';$('svCurTotal').classList.remove('hide');$('svCurTotal').innerHTML='<span>Invoice total</span><b>'+gbp(invTotal(cur))+'</b>';$('svCurBtn').textContent='Open '+MON[+cm.slice(5)-1]+' invoice';$('svCurBtn').dataset.id=cur.id}
-  else{$('svCurNote').textContent=sv.settings.diaryUrl&&sv.settings.diaryPin?'No invoice yet. Starting one pulls your days from the Site Diary and adds PAYE.':'No invoice yet. Starting one adds the PAYE line; add the Site Diary link in Invoice details to pull your days in automatically.';$('svCurTotal').classList.add('hide');$('svCurBtn').textContent='Start '+MON[+cm.slice(5)-1]+' invoice';delete $('svCurBtn').dataset.id}
+  else{const tx={paye:' and adds PAYE',cis:' and takes off CIS'}[sv.settings.taxMode]||'';
+    $('svCurNote').textContent=!sv.settings.fromName||!sv.settings.dayRate?'First, tap Edit invoice details below and fill in your name, day rate, tax and bank details.':sv.settings.diaryUrl&&sv.settings.diaryPin?'No invoice yet. Starting one pulls your days from the Site Diary'+tx+'.':'No invoice yet. Add the Site Diary link in Invoice details to pull your days in automatically.';$('svCurTotal').classList.add('hide');$('svCurBtn').textContent='Start '+MON[+cm.slice(5)-1]+' invoice';delete $('svCurBtn').dataset.id}
   // list
   $('svList').innerHTML=inv.slice().reverse().map(i=>listRow(i.id,perLabel(i.period)+(i.kindLabel?' · '+i.kindLabel:''),'Invoice '+i.no+' · '+fmtDays(invDays(i))+' days',gbp(invTotal(i)),i.status)).join('')||'<li class="li empty">No invoices yet.</li>';
   // totals selector
@@ -1031,14 +1053,14 @@ function renderSv(){
   $('svCustList').innerHTML=[...new Set(inv.flatMap(i=>i.lines.map(l=>normCust(l.cust))).filter(Boolean))].sort().map(c=>'<option value="'+esc(c)+'">').join('');
 }
 function svTotals(list){
-  const t={fees:0,extras:0,paye:0,ded:0,net:0,days:0,n:list.length};
-  list.forEach(i=>i.lines.forEach(l=>{const a=lnAmt(l);if(l.kind==='work'){t.fees+=a;t.days+=+l.qty||0}else if(l.kind==='paye')t.paye-=a;else if(l.kind==='deduct')t.ded-=a;else t.extras+=a}));
-  t.net=t.fees+t.extras-t.paye-t.ded;return t;
+  const t={fees:0,extras:0,paye:0,cis:0,ded:0,net:0,days:0,n:list.length};
+  list.forEach(i=>i.lines.forEach(l=>{const a=lnAmt(l);if(l.kind==='work'){t.fees+=a;t.days+=+l.qty||0}else if(l.kind==='paye')t.paye-=a;else if(l.kind==='cis')t.cis-=a;else if(l.kind==='deduct')t.ded-=a;else t.extras+=a}));
+  t.net=t.fees+t.extras-t.paye-t.cis-t.ded;return t;
 }
 function renderRep(){
   const v=$('svTySel').value,inv=svSorted().filter(i=>v==='all'||String(tyOf(i.period))===v);const t=svTotals(inv);
   const fig=(l,x)=>'<div><span>'+esc(l)+'</span><b>'+esc(x)+'</b></div>';
-  $('svFigs').innerHTML=fig('Service fees',gbp(t.fees))+fig('Days worked',fmtDays(t.days))+fig('Materials & extras',gbp(t.extras))+fig('PAYE taken off',gbp(t.paye))+fig('Other deductions',gbp(t.ded))+fig('Total invoiced',gbp(t.net))+fig('Invoices',String(t.n));
+  $('svFigs').innerHTML=fig('Service fees',gbp(t.fees))+fig('Days worked',fmtDays(t.days))+fig('Materials & extras',gbp(t.extras))+(t.paye||!t.cis?fig('PAYE taken off',gbp(t.paye)):'')+(t.cis?fig('CIS taken off',gbp(t.cis)):'')+fig('Other deductions',gbp(t.ded))+fig('Total invoiced',gbp(t.net))+fig('Invoices',String(t.n));
   const by=new Map();inv.forEach(i=>i.lines.filter(l=>l.kind==='work').forEach(l=>{const c=normCust(l.cust)||'(no customer)',k=c.toLowerCase();const e=by.get(k)||{c,d:0,a:0};e.d+=+l.qty||0;e.a+=lnAmt(l);by.set(k,e)}));
   $('svCust').innerHTML=[...by.values()].sort((a,b)=>b.a-a.a).map(e=>'<tr><td>'+esc(e.c)+'</td><td class="n">'+fmtDays(e.d)+'</td><td class="n">'+gbp(e.a)+'</td></tr>').join('')||'<tr><td colspan="3" class="note">Nothing yet.</td></tr>';
 }
@@ -1052,31 +1074,37 @@ $('svOtherBtn').addEventListener('click',()=>{const p=$('svOtherMonth').value;if
 function svStart(period){
   // a new invoice isn't stored until you tap Save
   const sv=svD();const inv={id:crypto.randomUUID(),isNew:true,no:svNextNo(),date:monthEnd(period)>today()?today():monthEnd(period),period,status:'draft',note:'',lines:[]};
-  if(sv.settings.paye)inv.lines.push({id:crypto.randomUUID(),kind:'paye',desc:'PAYE',cust:'',qty:'',unit:-Math.abs(sv.settings.paye)});
+  if(sv.settings.taxMode!=='none')inv.lines.push(taxLine(sv.settings.taxMode,sv.settings));
   svFillSheet(inv);
   if(sv.settings.diaryUrl&&sv.settings.diaryPin)svFill();
 }
 function svOpen(id){const i=svD().invoices.find(x=>x.id===id);if(i)svFillSheet(JSON.parse(JSON.stringify(i)))}
 function svFillSheet(i){
-  S.svEdit=i;S.openLine=null;
+  S.svEdit=i;S.openLine=null;S.taxWas={};$('svTax').value=taxOf(i);
   $('svTitle').textContent=(i.isNew?'New invoice':'Invoice '+i.no)+' · '+perLabel(i.period);
   $('svNo').value=i.no;$('svDate').value=i.date;$('svPeriod').value=i.period;$('svStatus').value=i.status;$('svNote').value=i.note||'';
   $('svDel').classList.toggle('hide',!!i.isNew);$('svMsg').textContent='';$('svFillMsg').textContent='';drawLines();openSheet('svModal');
 }
-const lnLabels=l=>{const ded=l.kind==='deduct'||l.kind==='paye';return{ded,qty:l.kind==='work'?'Days':'Qty',unit:ded?'Amount off (£)':l.kind==='work'?'Day rate (£)':'Price (£)',
-  tag:l.kind==='work'?(l.src==='diary'?'From Site Diary':'Work'):l.kind==='paye'?'PAYE':ded?'Deduction':'Materials / extra'}};
-function lnMeta(l){const L=lnLabels(l);const q=l.qty!==''&&l.qty!=null?nf(+l.qty)+(l.kind==='work'?(+l.qty===1?' day':' days'):'')+' × '+gbpS(Math.abs(+l.unit||0)):'';
+const lnLabels=l=>{const ded=l.kind==='deduct'||isTax(l);return{ded,qty:l.kind==='work'?'Days':'Qty',unit:ded?'Amount off (£)':l.kind==='work'?'Day rate (£)':'Price (£)',
+  tag:l.kind==='work'?(l.src==='diary'?'From Site Diary':'Work'):l.kind==='paye'?'PAYE':l.kind==='cis'?'CIS deduction':ded?'Deduction':'Materials / extra'}};
+function lnMeta(l){const L=lnLabels(l);if(l.kind==='cis')return nf(+l.rate||0)+'% of '+gbp(l.base||0)+' labour';const q=l.qty!==''&&l.qty!=null?nf(+l.qty)+(l.kind==='work'?(+l.qty===1?' day':' days'):'')+' × '+gbpS(Math.abs(+l.unit||0)):'';
   return[l.cust,q||L.tag].filter(Boolean).join(' · ')+(l.note?' · '+l.note:'')+(l.receipt?' · receipt':'')}
+$('svTax').addEventListener('change',()=>{
+  // swap the tax line; what was there is remembered in case you change your mind
+  const e=S.svEdit,to=$('svTax').value,was=e.lines.filter(isTax);if(was.length)S.taxWas[was[0].kind]=was;
+  e.lines=e.lines.filter(l=>!isTax(l));if(to!=='none')e.lines.push(...(S.taxWas[to]||[taxLine(to,svD().settings)]));drawLines();
+});
 function drawLines(){
-  const e=S.svEdit;e.lines=sortLines(e.lines);
+  const e=S.svEdit;calcCis(e);e.lines=sortLines(e.lines);$('svTax').value=taxOf(e);
   $('svLines').innerHTML=e.lines.map((l,k)=>{const L=lnLabels(l);const unitShown=L.ded?Math.abs(+l.unit||0):l.unit;const open=S.openLine===l.id;
-    return '<div class="ln'+(l.kind==='paye'?' paye':'')+(open?' open':'')+'" data-k="'+k+'">'+
+    return '<div class="ln'+(isTax(l)?' '+l.kind:'')+(open?' open':'')+'" data-k="'+k+'">'+
       '<button type="button" class="ln-s" data-act="toggle" aria-expanded="'+open+'"><span class="t" data-sum="t">'+esc(l.desc||L.tag)+'</span><span class="a" data-amt>'+gbp(lnAmt(l))+'</span><span class="s'+(l.note?' w':'')+'" data-sum="s">'+esc(lnMeta(l))+'</span></button>'+
       '<div class="ln-e"><div class="fields">'+
         '<label class="f full"><span>Description</span><input data-f="desc" value="'+esc(l.desc)+'"></label>'+
+        (l.kind==='cis'?'<label class="f full"><span>CIS rate (%)</span><input data-f="rate" type="number" step="0.5" min="0" max="100" inputmode="decimal" value="'+esc(l.rate)+'"></label></div>':
         '<label class="f full"><span>Customer / job</span><input data-f="cust" list="svCustList" value="'+esc(l.cust)+'"></label>'+
         '<label class="f"><span>'+L.qty+'</span><input data-f="qty" type="number" step="0.25" inputmode="decimal" value="'+esc(l.qty)+'"></label>'+
-        '<label class="f"><span>'+L.unit+'</span><input data-f="unit" type="number" step="0.01" inputmode="decimal" value="'+esc(unitShown)+'"></label></div>'+
+        '<label class="f"><span>'+L.unit+'</span><input data-f="unit" type="number" step="0.01" inputmode="decimal" value="'+esc(unitShown)+'"></label></div>')+
       '<div class="foot"><span>'+(l.receipt?'<img src="data:image/jpeg;base64,'+l.receipt.jpg+'" alt="Receipt">':'')+'<button type="button" class="btn small" data-act="rc">'+(l.receipt?'Replace receipt':'Add receipt')+'</button>'+(l.receipt?' <button type="button" class="textbtn danger" data-act="rcx">Remove</button>':'')+'</span><button type="button" class="btn small danger" data-act="del">Remove line</button></div></div></div>';
   }).join('')||'<p class="note" style="margin-top:8px">No lines yet. Fill from the Site Diary or add one below.</p>';
   svTotalShow();
@@ -1086,8 +1114,10 @@ $('svLines').addEventListener('input',ev=>{
   const box=ev.target.closest('.ln');if(!box||!ev.target.dataset.f)return;const l=S.svEdit.lines[+box.dataset.k],f=ev.target.dataset.f;let v=ev.target.value;
   if(f==='qty')v=v===''?'':+v;
   if(f==='unit'){v=+v||0;if(l.kind==='deduct'||l.kind==='paye')v=-Math.abs(v)}
+  if(f==='rate')v=Math.min(100,Math.max(0,+v||0));
   l[f]=v;if(f==='qty'||f==='unit'){delete l.amt;if(l.note&&/not charged/i.test(l.note))delete l.note}
-  box.querySelector('[data-amt]').textContent=gbp(lnAmt(l));box.querySelector('[data-sum=t]').textContent=l.desc||lnLabels(l).tag;box.querySelector('[data-sum=s]').textContent=lnMeta(l);svTotalShow();
+  box.querySelector('[data-amt]').textContent=gbp(lnAmt(l));box.querySelector('[data-sum=t]').textContent=l.desc||lnLabels(l).tag;box.querySelector('[data-sum=s]').textContent=lnMeta(l);
+  calcCis(S.svEdit);S.svEdit.lines.forEach((c,k)=>{if(c.kind!=='cis')return;const cb=$('svLines').querySelector('.ln[data-k="'+k+'"]');cb.querySelector('[data-amt]').textContent=gbp(lnAmt(c));cb.querySelector('[data-sum=s]').textContent=lnMeta(c)});svTotalShow();
 });
 $('svLines').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-act]');if(!b)return;const k=+b.closest('.ln').dataset.k,l=S.svEdit.lines[k];
@@ -1107,6 +1137,7 @@ $('svSave').addEventListener('click',async()=>{const e=await svSave();if(e){clos
 async function svSave(){
   const e=S.svEdit,sv=svD(),m=$('svMsg');
   Object.assign(e,{no:$('svNo').value.trim(),date:$('svDate').value,period:$('svPeriod').value||e.period,status:$('svStatus').value,note:$('svNote').value.trim(),savedAt:new Date().toISOString()});
+  calcCis(e);
   if(!e.no){m.className='msg err';m.textContent='Add an invoice number.';return null}
   if(sv.invoices.some(x=>x.no===e.no&&x.id!==e.id)){m.className='msg err';m.textContent='Invoice '+e.no+' already exists.';return null}
   // remember how diary jobs are named on the invoice, so next month's lines come out the same
@@ -1158,18 +1189,20 @@ async function svFill(){
   const before=e.lines.filter(l=>l.src==='diary').length;
   e.lines=e.lines.filter(l=>l.src!=='diary').concat(lines);drawLines();
   const days=lines.reduce((s,l)=>s+l.qty,0);
-  m.className='msg ok';m.textContent=lines.length?('Filled from '+(data.person||'your')+'’s diary: '+fmtDays(days)+' days across '+lines.length+' job'+(lines.length===1?'':'s')+'.'+(before?' Replaced the earlier diary lines.':'')+' Check them, then Save.'):'No working days in the diary for '+perLabel(e.period)+' yet.';
+  m.className='msg ok';m.textContent=lines.length?('Filled from '+(data.person||'your')+'’s diary: '+fmtDays(days)+' days across '+lines.length+' job'+(lines.length===1?'':'s')+'.'+(before?' Replaced the earlier diary lines.':'')+(st.dayRate?'':' Your day rate isn’t set yet: add it in Invoice details.')+' Check them, then Save.'):'No working days in the diary for '+perLabel(e.period)+' yet.';
 }
 
 /* ---------- settings ---------- */
 $('svSetBtn').addEventListener('click',()=>{const s=svD().settings;
   $('ssFromName').value=s.fromName;$('ssFromLines').value=s.fromLines.join('\n');$('ssToName').value=s.toName;$('ssToLines').value=s.toLines.join('\n');
-  $('ssTerms').value=s.terms;$('ssRate').value=s.dayRate;$('ssPaye').value=s.paye;$('ssBankName').value=s.bankName;$('ssSort').value=s.sort;$('ssAcc').value=s.acc;$('ssContact').value=s.contact;
+  $('ssTerms').value=s.terms;$('ssRate').value=s.dayRate;$('ssPaye').value=s.paye||'';$('ssCis').value=s.cisRate;$('ssTax').value=s.taxMode;ssTaxShow();$('ssBankName').value=s.bankName;$('ssSort').value=s.sort;$('ssAcc').value=s.acc;$('ssContact').value=s.contact;
   $('ssDiaryUrl').value=s.diaryUrl;$('ssDiaryPin').value=s.diaryPin;$('ssMsg').textContent='';openSheet('svSetModal')});
 $('ssClose').addEventListener('click',()=>closeSheet('svSetModal'));
+function ssTaxShow(){const t=$('ssTax').value;$('ssPayeWrap').classList.toggle('hide',t!=='paye');$('ssCisWrap').classList.toggle('hide',t!=='cis');$('ssCisNote').classList.toggle('hide',t!=='cis')}
+$('ssTax').addEventListener('change',ssTaxShow);
 function readSs(){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   Object.assign(svD().settings,{fromName:$('ssFromName').value.trim(),fromLines:lines('ssFromLines'),toName:$('ssToName').value.trim(),toLines:lines('ssToLines'),terms:$('ssTerms').value.trim(),
-    dayRate:+$('ssRate').value||200,paye:+$('ssPaye').value||0,bankName:$('ssBankName').value.trim(),sort:$('ssSort').value.trim(),acc:$('ssAcc').value.trim(),contact:$('ssContact').value.trim(),
+    dayRate:+$('ssRate').value||'',taxMode:$('ssTax').value,paye:+$('ssPaye').value||0,cisRate:$('ssCis').value===''?20:Math.min(100,Math.max(0,+$('ssCis').value)),bankName:$('ssBankName').value.trim(),sort:$('ssSort').value.trim(),acc:$('ssAcc').value.trim(),contact:$('ssContact').value.trim(),
     diaryUrl:$('ssDiaryUrl').value.trim(),diaryPin:$('ssDiaryPin').value.trim()})}
 $('svSetForm').addEventListener('submit',async e=>{e.preventDefault();readSs();await persist();render();closeSheet('svSetModal');toast('Services invoice details saved')});
 $('ssTest').addEventListener('click',async()=>{readSs();const m=$('ssMsg');m.className='msg';m.textContent='Testing…';
@@ -1192,8 +1225,8 @@ $('svPdf').addEventListener('click',async()=>{
     doc.text('DESCRIPTION',L+3,y+5.4);doc.text('CUSTOMER',88,y+5.4);doc.text('QTY',135,y+5.4,{align:'right'});doc.text('UNIT PRICE',160,y+5.4,{align:'right'});doc.text('AMOUNT',R-3,y+5.4,{align:'right'});
     doc.setTextColor(20,20,20);doc.setFont('helvetica','normal');doc.setFontSize(10);y+=14};
   head();
-  const lines=sortLines(i.lines);
-  lines.forEach(l=>{
+  const lines=sortLines(i.lines),cis=lines.filter(l=>l.kind==='cis');
+  lines.filter(l=>l.kind!=='cis').forEach(l=>{
     if(y>235){doc.addPage();y=24;head()}
     doc.text(doc.fit(l.desc,64),L+3,y);doc.text(doc.fit(l.cust||'',42),88,y);
     if(l.qty!==''&&l.qty!=null)doc.text(fmtDays(+l.qty),135,y,{align:'right'});
@@ -1201,7 +1234,9 @@ $('svPdf').addEventListener('click',async()=>{
   });
   y+=1;doc.setDrawColor(200,210,208);doc.line(L,y,R,y);y+=8;
   const tot=invTotal(i);
-  doc.text('Subtotal',160,y,{align:'right'});doc.text(gbp(tot).replace('£-','-£'),R-3,y,{align:'right'});y+=8;
+  const cisAmt=r2(cis.reduce((s,l)=>s+lnAmt(l),0));
+  doc.text('Subtotal',160,y,{align:'right'});doc.text(gbp(r2(tot-cisAmt)),R-3,y,{align:'right'});y+=cis.length?6:8;
+  cis.forEach((l,k)=>{doc.text('CIS deduction ('+nf(+l.rate||0)+'% of '+gbp(l.base||0)+' labour)',160,y,{align:'right'});doc.text(gbp(lnAmt(l)),R-3,y,{align:'right'});y+=k===cis.length-1?8:6});
   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOTAL',160,y,{align:'right'});doc.text(gbp(tot).replace('£-','-£'),R-3,y,{align:'right'});
   if(i.status==='paid'){doc.setFontSize(11);doc.setTextColor(29,122,60);doc.text('Paid in full - thank you',L+3,y);doc.setTextColor(20,20,20)}
   if(i.note){y+=10;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(i.note,L,y)}

@@ -1,5 +1,11 @@
 # MattBooks – version history
 
+## 3.1 – 31 Dec 2026
+- CIS: choose None, PAYE or CIS as the tax taken off, in Invoice details for every new invoice or on a single invoice.
+- CIS is worked out on labour only (not materials), at 20% unless you change the rate, and updates as the lines change. It has its own line on the PDF and its own total for the tax year.
+- New users start with a blank day rate and no tax set.
+- Settings: choose the app's name and hide the EV tab.
+
 ## 3.0 – 31 Dec 2026
 - New tidy layout: every box the same height and lined up in two columns; date and month boxes no longer spill over the edge.
 - Services and EV now work the same way: a "This month" card with Start/Open, and the invoice opens as a sheet with Save and Download PDF fixed at the bottom.
