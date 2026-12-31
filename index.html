@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MattBooks</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; form-action 'none'">
 <meta name="theme-color" content="#0f3d3e">
@@ -12,86 +12,166 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
-/* VOICE: calm, exact, private — a household utility bill you trust.
-   IDEA: the electricity sub-meter on the garage wall; each invoice is a reading.
-   PICTURE: a big LCD meter showing the latest reading and the kWh/£ for the month being billed.
-   COLOUR and TYPE: deep petrol ground, white panels, electric cyan accent; system font + mono meter digits.
-   LAYOUT: one calm column, meter on top, new reading form, then history and settings. */
+/* MattBooks — one calm, consistent system for both sections.
+   Cards with the same padding, fields in a two-column grid of equal-height boxes,
+   one button style, invoices open as a sheet with Save fixed at the bottom. */
 :root{color-scheme:light dark;
---bg:light-dark(#eef3f2,#08191a);--panel:light-dark(#ffffff,#102526);--ink:light-dark(#0c1f20,#e8f2f1);
---mute:light-dark(#5a6e6e,#93aaa9);--line:light-dark(#d5e0de,#22393a);--band:#0f3d3e;--band2:#0a2c2d;
---acc:light-dark(#007f91,#29d3e6);--lcd:#c9e4c5;--lcdink:#14301f;--warn:light-dark(#9a5b00,#ffc062);--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d7a3c,#7fe0a0)}
+--bg:light-dark(#f2f5f5,#0a1314);--panel:light-dark(#ffffff,#121c1d);--field:light-dark(#f5f8f8,#0d1718);
+--ink:light-dark(#111f1f,#e5eeee);--mute:light-dark(#5f6e6d,#94a4a3);--line:light-dark(#e0e6e5,#243131);
+--band:#0f3d3e;--band2:#0b3132;--acc:light-dark(#0b7285,#3bc9db);--accInk:light-dark(#ffffff,#05272b);
+--warn:light-dark(#9a5b00,#ffc062);--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d7a3c,#7fe0a0);
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--h:46px;--r:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.top{background:var(--band);color:#e8f2f1;padding:18px max(4vw,16px) 28px}
-.top h1{font-size:clamp(24px,5vw,34px);line-height:1.05;margin:0;font-weight:700}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:860px;margin:0 auto}
-.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px) 48px}
-.meter{background:var(--band2);border-radius:18px;padding:18px;margin:18px auto 0;max-width:860px;box-shadow:inset 0 -6px 0 #062021,0 10px 30px #0004}
-.lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:14px 16px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 3px 10px #0003}
-.lcd .big{font-size:clamp(38px,11vw,64px);line-height:1;letter-spacing:.04em;white-space:nowrap}
-.lcd .lab{font-size:13px;opacity:.75}
-.mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.mrow div{background:#ffffff12;border-radius:10px;padding:10px 12px;color:#e8f2f1}
-.mrow b{display:block;font-size:clamp(18px,4.5vw,24px);font-weight:500;white-space:nowrap}
-.mrow span{font-size:13px;color:#a9c6c5}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
-h2{font-size:22px;margin:0 0 12px;line-height:1.15}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-label{display:block;font-size:14px;color:var(--mute);font-weight:500}
-input,select,textarea{width:100%;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
-textarea{min-height:88px}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-button{font:500 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#062021)}
-button.ghost{background:transparent;color:inherit;border-color:#ffffff40}
-button.danger{color:var(--bad)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.calc{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:clamp(28px,7vw,40px);line-height:1.1;margin-top:12px;white-space:nowrap}
-.calc small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--mute);display:block}
-.note{font-size:14px;color:var(--mute)}
-.msg{font-size:15px;margin-top:10px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{font-weight:500;color:var(--mute);text-align:left;font-size:13px}
-th,td{padding:9px 6px;border-bottom:1px solid var(--line)}
-td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
-.chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
-.chip.paid{color:var(--ok)}.chip.sent{color:var(--acc)}.chip.draft{color:var(--mute)}
-.bars{display:grid;gap:6px}
-.brow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:13px}
-.brow i{display:block;height:14px;border-radius:4px;background:var(--acc)}
-.brow span{white-space:nowrap}.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.warn{color:var(--warn);font-size:14px}
-.lock{min-height:100vh;display:grid;place-items:center;background:var(--band);padding:20px}
-.lock .card{max-width:420px;width:100%}
-.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:14px;z-index:5}
-.modal .card{max-width:560px;width:100%;max-height:92vh;overflow:auto;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
 .hide{display:none!important}
-.shot{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
-.shot img{width:104px;height:138px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.shot b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:24px;display:block;white-space:nowrap}
-.ver{margin:14px 0 0;font-size:13px}
-.tabs{display:flex;gap:6px;max-width:860px;margin:16px auto 0;background:#ffffff14;border-radius:12px;padding:4px}
-.tabs button{flex:1;background:transparent;border:0;color:#cfe3e2;border-radius:9px}
-.tabs button[aria-selected=true]{background:#e8f2f1;color:#0c1f20}
-#svTop .lcd .big{font-size:clamp(34px,10vw,56px)}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
-.figs div{background:var(--bg);border-radius:10px;padding:10px 12px}.figs span{display:block;font-size:13px;color:var(--mute)}.figs b{font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ln{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--bg)}
-.ln.paye{border-style:dashed}
-.ln .lt{display:flex;gap:8px;align-items:flex-end}.ln .lt label{flex:1}
-.ln .lg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
-.ln .lf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
-.ln .amt{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:18px;white-space:nowrap}
-.ln .tag{font-size:13px;color:var(--mute)}.ln .tag.warn{color:var(--warn)}
-.ln img{width:44px;height:44px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px}
-.ln button{min-height:40px;padding:8px 12px;font-size:15px}
-@media(max-width:600px){.ln .lg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ln .lg label:first-child{grid-column:span 2}}
+
+/* header band */
+.top{background:var(--band);color:#e6f0ef;padding:calc(12px + env(safe-area-inset-top)) 16px 16px}
+.top>*{max-width:720px;margin-left:auto;margin-right:auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.bar .btns{display:flex;gap:8px}
+.ghost{height:36px;padding:0 12px;border-radius:9px;border:1px solid #ffffff38;background:transparent;color:#e6f0ef;font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px;background:#ffffff14;border-radius:11px;padding:4px}
+.tabs button{height:38px;border:0;border-radius:8px;background:transparent;color:#cfe1e0;font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:#f2f7f6;color:#0f2a2b}
+.sum{margin-top:14px;background:var(--band2);border-radius:14px;padding:14px}
+.sum .lab{font-size:13px;color:#a9c6c5}
+.sum .big{font:600 clamp(30px,9vw,44px)/1.1 var(--mono);color:#fff;margin-top:2px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tiles div{background:#ffffff10;border-radius:10px;padding:8px 10px}
+.tiles span{display:block;font-size:12px;color:#a9c6c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles b{display:block;font-size:15px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+
+/* page */
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.wrap.last{padding-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.card>h2,.sheet-b h3{font-size:17px;font-weight:650;line-height:1.25;margin-bottom:4px}
+.sheet-b h3{margin:22px 0 10px}
+.note{font-size:14px;color:var(--mute)}
+.card>.note{margin-bottom:14px}
+.warn{color:var(--warn);font-size:14px}
+.msg{font-size:14px;margin-top:10px}.msg:empty{display:none}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+
+/* fields: label above, equal-height boxes, two columns */
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields+.fields{margin-top:12px}
+.full{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--mute)}
+.f>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input,select,textarea{display:block;width:100%;height:var(--h);margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:16px system-ui,-apple-system,sans-serif;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date],input[type=month]{line-height:var(--h)}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input::-webkit-datetime-edit{padding:0}
+select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a9897' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+textarea{height:auto;min-height:88px;padding:11px 12px;line-height:1.4;resize:vertical}
+input[type=checkbox]{width:22px;height:22px;padding:0;-webkit-appearance:auto;appearance:auto;flex:none}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+.static{height:var(--h);display:flex;align-items:center;padding:0 12px;border-radius:10px;background:transparent;border:1px dashed var(--line);color:var(--ink);font:500 16px var(--mono);white-space:nowrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn.small{height:38px;padding:0 12px;font-size:14px}
+.btn.block{width:100%}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5}
+button:focus-visible,.ghost:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.textbtn{border:0;background:none;padding:10px 0;color:var(--acc);font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer}
+.textbtn.danger{color:var(--bad)}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.actions.one{grid-template-columns:1fr}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink)}
+details.more{margin-top:12px}
+details.more summary{cursor:pointer;color:var(--acc);font-size:15px;font-weight:600;list-style:none;padding:6px 0}
+details.more summary::-webkit-details-marker{display:none}
+details.more .fields{margin-top:8px;align-items:end}
+
+/* totals */
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:16px;padding:14px;border-radius:12px;background:var(--field)}
+.total span{font-size:14px;color:var(--mute)}
+.total b{font:600 24px/1.1 var(--mono);white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.figs div{background:var(--field);border-radius:10px;padding:10px 12px}
+.figs span{display:block;font-size:12px;color:var(--mute)}
+.figs b{font-size:17px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* lists */
+.list{list-style:none;margin:6px 0 0;padding:0}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.li:first-child{border-top:0}
+.li .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .a{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.li .c{text-align:right}
+.li.empty{display:block;cursor:default;color:var(--mute);font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.chip.paid{color:var(--ok);background:light-dark(#e3f4e8,#12301d)}.chip.sent{color:var(--acc);background:light-dark(#e1f1f4,#0f2c31)}.chip.draft{color:var(--mute);background:var(--field)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:left;font-size:12px}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
-@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow div:last-child{grid-column:span 2}table{font-size:14px}.hm{display:none}}
-@media(prefers-reduced-motion:no-preference){.lcd .big{transition:opacity .3s}}
+.bars{display:grid;gap:7px;margin-top:8px}
+.brow{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:13px}
+.brow i{display:block;height:12px;border-radius:4px;background:var(--acc)}
+.brow span{white-space:nowrap}.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+
+/* photo strip */
+.shot{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.shot img{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--field)}
+.shot b{display:block;font:600 20px var(--mono);white-space:nowrap}
+.shot .note{font-size:13px}
+
+/* invoice lines: compact rows, tap to edit */
+.ln{border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--panel)}
+.ln.paye{border-style:dashed}
+.ln-s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px;cursor:pointer;width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit}
+.ln-s .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-s .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-s .a{font:600 16px var(--mono);text-align:right;white-space:nowrap}
+.ln-s .s{grid-column:1/-1}.ln-s .s.w{color:var(--warn)}
+.ln-s .a::after{content:'';display:inline-block;width:7px;height:7px;margin-left:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-3px) rotate(45deg);transition:transform .15s}
+.ln.open .ln-s .a::after{transform:translateY(1px) rotate(-135deg)}
+.ln-e{display:none;padding:0 12px 12px;border-top:1px solid var(--line)}
+.ln.open .ln-e{display:block}
+.ln.open .ln-s{background:var(--field);border-radius:12px 12px 0 0}
+.ln-e .fields{margin-top:12px}
+.ln-e .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.ln-e img{width:38px;height:38px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px}
+.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.adds .btn{padding:0 6px;font-size:14px}
+.h3row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 4px}
+.h3row h3{margin:0!important}
+
+/* sheets (invoice editor, settings, import) */
+.modal{position:fixed;inset:0;background:rgba(5,15,16,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--panel);width:100%;max-width:640px;max-height:94vh;max-height:94dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px #0004}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-h h2{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--field);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.sheet-b{overflow:auto;padding:16px;flex:1;-webkit-overflow-scrolling:touch}
+.sheet-b>h3:first-child,.sheet-b>.h3row:first-child{margin-top:0}
+.sheet-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-f.one{grid-template-columns:1fr}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* lock screen */
+.lock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--band);padding:20px}
+.lock .card{max-width:420px;width:100%;margin:0;padding:22px}
+.lock h2{font-size:22px;font-weight:700;margin-bottom:6px}
+.lock form{margin-top:16px;display:grid;gap:12px}
+.ver{margin-top:14px;font-size:12px;color:var(--mute)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;max-width:min(92vw,520px);background:#102a2b;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;box-shadow:0 8px 30px #0005;z-index:30;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:#5c1a16}
+@media(max-width:380px){.tiles b{font-size:14px}.adds .btn{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -101,109 +181,64 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
     <h2 id="lockTitle">MattBooks</h2>
     <p class="note" id="lockIntro">Checking for your saved data…</p>
     <form id="lockForm" class="hide">
-      <label>Passphrase<input type="password" id="pass1" autocomplete="current-password" required></label>
-      <label id="pass2wrap" class="hide" style="margin-top:10px">Type it again<input type="password" id="pass2" autocomplete="new-password"></label>
-      <div class="row"><button class="pri" id="lockBtn" type="submit">Unlock</button><button type="button" id="lockRestore" class="hide">Restore from backup file</button></div>
+      <label class="f"><span>Passphrase</span><input type="password" id="pass1" autocomplete="current-password" required></label>
+      <label class="f hide" id="pass2wrap"><span>Type it again</span><input type="password" id="pass2" autocomplete="new-password"></label>
+      <button class="btn pri block" id="lockBtn" type="submit">Unlock</button>
+      <button type="button" class="btn block hide" id="lockRestore">Restore from backup file</button>
       <p class="note hide" id="lockRestoreNote">Got a backup file? Type the passphrase you used for it above, then tap “Restore from backup file”.</p>
       <p class="msg" id="lockMsg"></p>
     </form>
-    <p class="note ver" id="verLock"></p>
+    <p class="ver" id="verLock"></p>
   </div>
 </div>
 
 <div id="appView" class="hide">
-  <div class="top">
+  <header class="top">
     <div class="bar"><h1>MattBooks</h1>
-      <div class="row" style="margin:0"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
-    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sv" id="tabSv">Services</button><button type="button" role="tab" data-tab="ev" id="tabEv">EV</button></div>
-    <div class="meter" id="svTop">
-      <div class="lcd"><div class="lab" id="svTyLab">This tax year · invoiced</div><div class="big" id="svTyNet">£0.00</div></div>
-      <div class="mrow">
-        <div><span>Days worked</span><b id="svDays">0</b></div>
-        <div><span>Service fees</span><b id="svFees">£0</b></div>
-        <div><span>PAYE taken off</span><b id="svPaye">£0</b></div>
-      </div>
+      <div class="btns"><button class="ghost" id="setBtn" type="button">Settings</button><button class="ghost" id="lockNow" type="button">Lock</button></div></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabSv">Services</button><button type="button" role="tab" id="tabEv">EV</button></div>
+    <div class="sum" id="svTop">
+      <div class="lab" id="svTyLab">This tax year · invoiced</div><div class="big" id="svTyNet">£0.00</div>
+      <div class="tiles"><div><span>Days worked</span><b id="svDays">0</b></div><div><span>Service fees</span><b id="svFees">£0</b></div><div><span>PAYE taken off</span><b id="svPaye">£0</b></div></div>
     </div>
-    <div class="meter" id="evTop">
-      <div class="lcd"><div class="lab">Last meter reading (kWh)</div><div class="big" id="lcdRead">0000.00</div></div>
-      <div class="mrow">
-        <div><span>This year</span><b id="mYear">£0.00</b></div>
-        <div><span>Unpaid</span><b id="mUnpaid">£0.00</b></div>
-        <div><span>Last invoice</span><b id="mLast">–</b></div>
-      </div>
+    <div class="sum" id="evTop">
+      <div class="lab">Last meter reading</div><div class="big" id="lcdRead">0.00 kWh</div>
+      <div class="tiles"><div><span>This year</span><b id="mYear">£0.00</b></div><div><span>Unpaid</span><b id="mUnpaid">£0.00</b></div><div><span>Last invoice</span><b id="mLast">–</b></div></div>
     </div>
-  </div>
+  </header>
 
-  <div class="wrap" style="padding-bottom:0">
+  <div class="wrap">
     <div class="card hide" id="bkNudge">
       <h2>Save a backup</h2>
-      <p class="note" id="bkNudgeText">Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.</p>
-      <div class="row"><button type="button" class="pri" id="bkNudgeBtn">Save backup now</button></div>
+      <p class="note" id="bkNudgeText">Your invoices are only on this phone.</p>
+      <div class="actions one"><button type="button" class="btn pri" id="bkNudgeBtn">Save backup now</button></div>
       <p class="msg" id="bkNudgeMsg"></p>
     </div>
   </div>
-  <div class="wrap" id="evWrap">
-    <div class="card" id="emptyCard">
-      <h2>Load your past invoices</h2>
-      <p class="note">One time only: pick your old Excel invoice file and every month is loaded in, marked as paid. This option disappears once your invoices are in.</p>
-      <div class="row"><button class="pri imp" type="button">Import from Excel</button></div>
-    </div>
 
-    <form class="card" id="newForm">
-      <h2>New month</h2>
-      <div class="row" style="margin:0 0 14px"><button type="button" class="pri" id="camBtn">Read meter from photo</button><span class="note">or type the reading below</span></div>
-      <div id="camOut" class="shot hide" style="margin:0 0 14px"><img id="camImg" alt="Meter photo"><div><span class="note">Read from photo</span><b id="camVal"></b><p class="note" id="camMsg" style="margin:4px 0 8px"></p><button type="button" id="camDrop">Remove photo</button></div></div>
-      <div class="grid">
-        <label>Meter reading now (kWh)<input id="nEnd" type="number" step="0.01" inputmode="decimal" required></label>
-        <label>Previous reading<input id="nStart" type="number" step="0.01" inputmode="decimal" required></label>
-        <label>Rate (£ per kWh)<input id="nRate" type="number" step="0.001" inputmode="decimal" required></label>
-        <label>Month it covers<input id="nPeriod" type="month" required></label>
-        <label>Invoice date<input id="nDate" type="date" required></label>
-        <label>Invoice number<input id="nNo" required></label>
-      </div>
-      <div class="calc" id="nCalc">0.00 kWh · £0.00<small>to invoice</small></div>
-      <div class="row"><button class="pri" type="submit">Save invoice</button></div>
-      <p class="msg" id="newMsg"></p>
-    </form>
-
-    <div class="card" id="chartCard">
-      <h2>kWh charged, last 12 months</h2>
-      <div class="bars" id="bars"></div>
-    </div>
-
-    <div class="card">
-      <h2>Invoices</h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Month</th><th class="hm">No.</th><th class="n">kWh</th><th class="n">Amount</th><th>Status</th></tr></thead>
-        <tbody id="list"></tbody>
-      </table></div>
-    </div>
-  </div>
-  <div class="wrap" id="svWrap">
+  <!-- SERVICES -->
+  <div class="wrap last" id="svWrap">
     <div class="card" id="svEmpty">
       <h2>Load your past service invoices</h2>
       <p class="note">One time only: pick your old Calidad invoices spreadsheet and every month is loaded in. This disappears once they’re in.</p>
-      <div class="row"><button class="pri" type="button" id="svImpBtn">Import from Excel</button></div>
+      <div class="actions one"><button class="btn pri" type="button" id="svImpBtn">Import from Excel</button></div>
     </div>
-    <div class="card" id="svCurCard">
+    <div class="card">
       <h2 id="svCurTitle">This month</h2>
       <p class="note" id="svCurNote"></p>
-      <div class="calc hide" id="svCurTotal"></div>
-      <div class="row"><button class="pri" type="button" id="svCurBtn">Start invoice</button></div>
-      <details style="margin-top:14px"><summary class="note">Start an invoice for a different month</summary>
-        <div class="row"><input type="month" id="svOtherMonth" style="max-width:220px;margin:0"><button type="button" id="svOtherBtn">Start</button></div></details>
+      <div class="total hide" id="svCurTotal"></div>
+      <div class="actions one"><button class="btn pri" type="button" id="svCurBtn">Start invoice</button></div>
+      <details class="more"><summary>Start an invoice for another month</summary>
+        <div class="fields"><label class="f"><span>Month</span><input type="month" id="svOtherMonth"></label><button type="button" class="btn" id="svOtherBtn">Start</button></div></details>
       <p class="msg" id="svCurMsg"></p>
     </div>
     <div class="card">
-      <h2>Service invoices</h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Month</th><th class="hm">No.</th><th class="n">Days</th><th class="n">Total</th><th>Status</th></tr></thead>
-        <tbody id="svList"></tbody>
-      </table></div>
+      <h2>Invoices</h2>
+      <ul class="list" id="svList"></ul>
     </div>
     <div class="card" id="svRepCard">
       <h2>Totals</h2>
-      <label>Period<select id="svTySel"></select></label>
+      <label class="f" style="margin-top:10px"><span>Period</span><select id="svTySel"></select></label>
       <div class="figs" id="svFigs"></div>
       <h2 style="margin-top:20px">By customer / job</h2>
       <div class="scroll"><table>
@@ -214,157 +249,220 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f2f7f6,#16302f)}
     <div class="card">
       <h2>Invoice details</h2>
       <p class="note">Your name and address, who it’s billed to, bank details, day rate, PAYE and the Site Diary link.</p>
-      <div class="row"><button type="button" id="svSetBtn">Edit invoice details</button></div>
+      <div class="actions one"><button type="button" class="btn" id="svSetBtn">Edit invoice details</button></div>
+    </div>
+  </div>
+
+  <!-- EV -->
+  <div class="wrap last" id="evWrap">
+    <div class="card" id="emptyCard">
+      <h2>Load your past EV invoices</h2>
+      <p class="note">One time only: pick your old Excel invoice file and every month is loaded in, marked as paid. This disappears once they’re in.</p>
+      <div class="actions one"><button class="btn pri imp" type="button">Import from Excel</button></div>
+    </div>
+    <div class="card">
+      <h2 id="evCurTitle">This month</h2>
+      <p class="note" id="evCurNote"></p>
+      <div class="total hide" id="evCurTotal"></div>
+      <div class="actions one"><button class="btn pri" type="button" id="evCurBtn">Start invoice</button></div>
+      <details class="more"><summary>Start an invoice for another month</summary>
+        <div class="fields"><label class="f"><span>Month</span><input type="month" id="evOtherMonth"></label><button type="button" class="btn" id="evOtherBtn">Start</button></div></details>
+      <p class="msg" id="evCurMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Invoices</h2>
+      <ul class="list" id="list"></ul>
+    </div>
+    <div class="card" id="chartCard">
+      <h2>kWh charged, last 12 months</h2>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="card">
+      <h2>Invoice details</h2>
+      <p class="note">Your name and address, who it’s billed to, customer ID and the usual rate.</p>
+      <div class="actions one"><button type="button" class="btn" id="evSetBtn">Edit invoice details</button></div>
     </div>
   </div>
 </div>
 
-
 <!-- Service invoice editor -->
-<div class="modal hide" id="svModal"><div class="card">
-  <h2 id="svTitle">Invoice</h2>
-  <div class="grid">
-    <label>Invoice number<input id="svNo"></label>
-    <label>Invoice date<input id="svDate" type="date"></label>
-    <label>Month it covers<input id="svPeriod" type="month"></label>
-    <label>Status<select id="svStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+<div class="modal hide" id="svModal"><div class="sheet" role="dialog" aria-labelledby="svTitle">
+  <div class="sheet-h"><h2 id="svTitle">Invoice</h2><button type="button" class="x" id="svClose" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <div class="fields four">
+      <label class="f"><span>Invoice number</span><input id="svNo"></label>
+      <label class="f"><span>Invoice date</span><input id="svDate" type="date"></label>
+      <label class="f"><span>Month it covers</span><input id="svPeriod" type="month"></label>
+      <label class="f"><span>Status</span><select id="svStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+    </div>
+    <div class="h3row"><h3>Lines</h3><button type="button" class="btn small" id="svFill">Fill from Site Diary</button></div>
+    <p class="msg" id="svFillMsg"></p>
+    <div id="svLines"></div>
+    <div class="adds"><button type="button" class="btn small" id="svAddWork">+ Work</button><button type="button" class="btn small" id="svAddExtra">+ Materials</button><button type="button" class="btn small" id="svAddDed">+ Deduction</button></div>
+    <div class="total" id="svTotal"></div>
+    <div class="fields" style="margin-top:16px"><label class="f full"><span>Note on the invoice (optional)</span><input id="svNote"></label></div>
+    <p class="msg" id="svMsg"></p>
+    <button type="button" class="textbtn danger" id="svDel">Delete invoice</button>
   </div>
-  <div class="row"><button type="button" class="pri" id="svFill">Fill from Site Diary</button></div>
-  <p class="msg" id="svFillMsg"></p>
-  <div id="svLines"></div>
-  <div class="row"><button type="button" id="svAddWork">Add work</button><button type="button" id="svAddExtra">Add materials or extra</button><button type="button" id="svAddDed">Add deduction</button></div>
-  <div class="calc" id="svTotal"></div>
-  <label style="margin-top:10px">Note on the invoice (optional)<input id="svNote"></label>
-  <div class="row"><button class="pri" type="button" id="svSave">Save</button><button type="button" id="svPdf">Download PDF</button><button type="button" id="svClose">Close</button><button type="button" class="danger" id="svDel">Delete</button></div>
-  <p class="msg" id="svMsg"></p>
+  <div class="sheet-f"><button type="button" class="btn" id="svPdf">Download PDF</button><button class="btn pri" type="button" id="svSave">Save</button></div>
 </div></div>
 <datalist id="svCustList"></datalist>
 
+<!-- EV invoice editor -->
+<div class="modal hide" id="invModal"><form class="sheet" id="invForm" role="dialog" aria-labelledby="invTitle">
+  <div class="sheet-h"><h2 id="invTitle">Invoice</h2><button type="button" class="x" id="eClose" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <div class="fields four">
+      <label class="f"><span>Invoice number</span><input id="eNo" required></label>
+      <label class="f"><span>Invoice date</span><input id="eDate" type="date" required></label>
+      <label class="f"><span>Month it covers</span><input id="ePeriod" type="month" required></label>
+      <label class="f"><span>Status</span><select id="eStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
+    </div>
+    <div class="h3row"><h3>Meter reading</h3><button type="button" class="btn small" id="camBtn">Read from photo</button></div>
+    <div id="camOut" class="shot hide"><img id="camImg" alt="Meter photo"><div><b id="camVal"></b><p class="note" id="camMsg"></p><button type="button" class="textbtn danger" id="camDrop" style="padding:4px 0">Remove photo</button></div></div>
+    <div class="fields" style="margin-top:12px">
+      <label class="f"><span>Previous reading (kWh)</span><input id="eStart" type="number" step="0.01" inputmode="decimal" required></label>
+      <label class="f"><span>Reading now (kWh)</span><input id="eEnd" type="number" step="0.01" inputmode="decimal" required></label>
+      <label class="f"><span>Rate (£ per kWh)</span><input id="eRate" type="number" step="0.001" inputmode="decimal" required></label>
+      <div class="f"><span>kWh used</span><div class="static" id="eKwh">0.00</div></div>
+    </div>
+    <div class="total"><span>Total to invoice</span><b id="eCalc">£0.00</b></div>
+    <div class="fields" style="margin-top:16px"><label class="f full"><span>Note on the invoice (optional)</span><input id="eNote"></label></div>
+    <p class="msg" id="invMsg"></p>
+    <button type="button" class="textbtn danger" id="eDel">Delete invoice</button>
+  </div>
+  <div class="sheet-f"><button type="button" class="btn" id="ePdf">Download PDF</button><button class="btn pri" type="submit" id="eSave">Save</button></div>
+</form></div>
+
 <!-- Service import preview -->
-<div class="modal hide" id="svImpModal"><div class="card">
-  <h2>Check before importing</h2>
-  <p class="note" id="svImpSummary"></p>
-  <div class="scroll"><table>
-    <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">Days</th><th class="n">Total</th></tr></thead>
-    <tbody id="svImpRows"></tbody>
-  </table></div>
-  <label class="row" style="color:var(--ink)"><input type="checkbox" id="svImpPaid" checked style="width:auto;min-height:0;margin:0"> These have all been paid</label>
-  <div class="row"><button class="pri" id="svImpGo" type="button">Import ticked rows</button><button id="svImpCancel" type="button">Cancel</button></div>
+<div class="modal hide" id="svImpModal"><div class="sheet">
+  <div class="sheet-h"><h2>Check before importing</h2><button type="button" class="x" id="svImpCancel" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <p class="note" id="svImpSummary"></p>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">Days</th><th class="n">Total</th></tr></thead>
+      <tbody id="svImpRows"></tbody>
+    </table></div>
+    <label class="chk"><input type="checkbox" id="svImpPaid" checked> These have all been paid</label>
+  </div>
+  <div class="sheet-f one"><button class="btn pri" id="svImpGo" type="button">Import ticked rows</button></div>
 </div></div>
 
-<!-- Service settings -->
-<div class="modal hide" id="svSetModal"><form class="card" id="svSetForm">
-  <h2>Invoice details</h2>
-  <label>Your name / business<input id="ssFromName"></label>
-  <label style="margin-top:10px">Your address and phone (one per line)<textarea id="ssFromLines"></textarea></label>
-  <label style="margin-top:10px">Bill to<input id="ssToName"></label>
-  <label style="margin-top:10px">Their address (one per line)<textarea id="ssToLines"></textarea></label>
-  <div class="grid" style="margin-top:10px">
-    <label>Terms<input id="ssTerms"></label>
-    <label>Day rate (£)<input id="ssRate" type="number" step="0.01" inputmode="decimal"></label>
-    <label>PAYE each month (£)<input id="ssPaye" type="number" step="0.01" inputmode="decimal"></label>
+<!-- EV import preview -->
+<div class="modal hide" id="impModal"><div class="sheet">
+  <div class="sheet-h"><h2>Check before importing</h2><button type="button" class="x" id="impCancel" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <p class="note" id="impSummary"></p>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">kWh</th><th class="n">£</th></tr></thead>
+      <tbody id="impRows"></tbody>
+    </table></div>
+    <div id="impWarn"></div>
+    <label class="chk"><input type="checkbox" id="impPaid" checked> These have all been paid</label>
   </div>
-  <h2 style="margin-top:20px">Bank details on the invoice</h2>
-  <div class="grid">
-    <label>Account name<input id="ssBankName"></label>
-    <label>Sort code<input id="ssSort"></label>
-    <label>Account number<input id="ssAcc"></label>
+  <div class="sheet-f one"><button class="btn pri" id="impGo" type="button">Import ticked rows</button></div>
+</div></div>
+
+<!-- Service invoice details -->
+<div class="modal hide" id="svSetModal"><form class="sheet" id="svSetForm">
+  <div class="sheet-h"><h2>Services · invoice details</h2><button type="button" class="x" id="ssClose" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <h3>From</h3>
+    <div class="fields">
+      <label class="f full"><span>Your name / business</span><input id="ssFromName"></label>
+      <label class="f full"><span>Your address and phone (one per line)</span><textarea id="ssFromLines"></textarea></label>
+    </div>
+    <h3>Bill to</h3>
+    <div class="fields">
+      <label class="f full"><span>Name</span><input id="ssToName"></label>
+      <label class="f full"><span>Address (one per line)</span><textarea id="ssToLines"></textarea></label>
+      <label class="f full"><span>Terms</span><input id="ssTerms"></label>
+      <label class="f"><span>Day rate (£)</span><input id="ssRate" type="number" step="0.01" inputmode="decimal"></label>
+      <label class="f"><span>PAYE each month (£)</span><input id="ssPaye" type="number" step="0.01" inputmode="decimal"></label>
+    </div>
+    <h3>Bank details on the invoice</h3>
+    <div class="fields">
+      <label class="f full"><span>Account name</span><input id="ssBankName"></label>
+      <label class="f"><span>Sort code</span><input id="ssSort"></label>
+      <label class="f"><span>Account number</span><input id="ssAcc"></label>
+      <label class="f full"><span>Contact line at the bottom</span><input id="ssContact"></label>
+    </div>
+    <h3>Site Diary link</h3>
+    <p class="note" style="margin-bottom:12px">Your Site Diary web address (as you open it in Safari) and your diary PIN. Your days are then pulled into each month’s invoice.</p>
+    <div class="fields">
+      <label class="f full"><span>Site Diary address</span><input id="ssDiaryUrl" type="url" placeholder="https://…" inputmode="url" autocapitalize="off"></label>
+      <label class="f"><span>Your diary PIN</span><input id="ssDiaryPin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <div class="f"><span>&nbsp;</span><button type="button" class="btn" id="ssTest">Test the link</button></div>
+    </div>
+    <p class="msg" id="ssMsg"></p>
   </div>
-  <label style="margin-top:10px">Contact line at the bottom<input id="ssContact"></label>
-  <h2 style="margin-top:20px">Site Diary link</h2>
-  <p class="note">Your Site Diary web address (as you open it in Safari) and your diary PIN. Your days are then pulled into each month’s invoice.</p>
-  <div class="grid">
-    <label>Site Diary address<input id="ssDiaryUrl" type="url" placeholder="https://…" inputmode="url" autocapitalize="off"></label>
-    <label>Your diary PIN<input id="ssDiaryPin" type="password" inputmode="numeric" autocomplete="off"></label>
-  </div>
-  <div class="row"><button class="pri" type="submit">Save</button><button type="button" id="ssTest">Test the link</button><button type="button" id="ssClose">Close</button></div>
-  <p class="msg" id="ssMsg"></p>
+  <div class="sheet-f one"><button class="btn pri" type="submit">Save</button></div>
 </form></div>
+
+<!-- EV invoice details -->
+<div class="modal hide" id="evSetModal"><form class="sheet" id="setForm">
+  <div class="sheet-h"><h2>EV · invoice details</h2><button type="button" class="x" id="sClose" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <h3>From</h3>
+    <div class="fields">
+      <label class="f full"><span>Your name / business</span><input id="sFromName"></label>
+      <label class="f full"><span>Your address and phone (one per line)</span><textarea id="sFromLines"></textarea></label>
+    </div>
+    <h3>Bill to</h3>
+    <div class="fields">
+      <label class="f full"><span>Name</span><input id="sToName"></label>
+      <label class="f full"><span>Address and email (one per line)</span><textarea id="sToLines"></textarea></label>
+      <label class="f"><span>Customer ID</span><input id="sToId"></label>
+      <label class="f"><span>Usual rate (£ per kWh)</span><input id="sRate" type="number" step="0.001" inputmode="decimal"></label>
+      <label class="f full"><span>Terms</span><input id="sTerms"></label>
+      <label class="f full"><span>Contact line at the bottom</span><input id="sContact"></label>
+    </div>
+    <p class="msg" id="setMsg"></p>
+  </div>
+  <div class="sheet-f one"><button class="btn pri" type="submit">Save</button></div>
+</form></div>
+
+<!-- App settings -->
+<div class="modal hide" id="setModal"><div class="sheet">
+  <div class="sheet-h"><h2>Settings</h2><button type="button" class="x" id="appSetClose" aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <h3>Backup</h3>
+    <p class="note" id="storeNote"></p>
+    <div class="actions"><button type="button" class="btn pri" id="bkSave">Save a backup</button><button type="button" class="btn" id="bkLoad">Restore backup</button></div>
+    <div class="fields" style="margin-top:12px"><label class="f full"><span>Backup’s passphrase (only if different from today’s)</span><input type="password" id="bkPass" autocomplete="off"></label></div>
+    <h3>Invoices</h3>
+    <div class="actions one"><button type="button" class="btn" id="allPaid">Mark every invoice as paid</button></div>
+    <h3>Updates</h3>
+    <p class="note">The app updates itself when you open it with signal. Never delete the home-screen icon to update: on an iPhone that deletes the app’s saved data too.</p>
+    <div class="actions one"><button type="button" class="btn" id="updBtn">Check for updates</button></div>
+    <h3>Change passphrase</h3>
+    <div class="fields"><label class="f"><span>New passphrase</span><input type="password" id="cp1" autocomplete="new-password"></label><label class="f"><span>Type it again</span><input type="password" id="cp2" autocomplete="new-password"></label></div>
+    <div class="actions one"><button type="button" class="btn" id="cpGo">Change passphrase</button></div>
+    <p class="msg" id="dataMsg"></p>
+    <p class="ver" id="verSet"></p>
+  </div>
+</div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="svImpFile" accept=".xlsx,.xls,.xlsm" class="hide">
 <input type="file" id="svRcFile" accept="image/*" class="hide">
-
-<!-- Invoice detail -->
-<div class="modal hide" id="invModal"><form class="card" id="invForm">
-  <h2 id="invTitle">Invoice</h2>
-  <div class="grid">
-    <label>Invoice number<input id="eNo" required></label>
-    <label>Invoice date<input id="eDate" type="date" required></label>
-    <label>Month it covers<input id="ePeriod" type="month" required></label>
-    <label>Start reading<input id="eStart" type="number" step="0.01" required></label>
-    <label>End reading<input id="eEnd" type="number" step="0.01" required></label>
-    <label>Rate (£/kWh)<input id="eRate" type="number" step="0.001" required></label>
-    <label>Status<select id="eStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select></label>
-  </div>
-  <label style="margin-top:10px">Note<input id="eNote"></label>
-  <div class="calc" id="eCalc"></div>
-  <div id="ePhotoWrap" class="shot hide"><img id="ePhoto" alt="Meter photo"><div><span class="note">Meter photo, added with this invoice. It’s printed on the PDF.</span><div class="row"><button type="button" id="ePhotoDel">Remove photo</button></div></div></div>
-  <div class="row" id="ePhotoAddRow"><button type="button" id="ePhotoAdd">Add meter photo</button></div>
-  <div class="row"><button class="pri" type="submit">Save changes</button><button type="button" id="ePdf">Download PDF</button><button type="button" id="eClose">Close</button><button type="button" class="danger" id="eDel">Delete</button></div>
-  <p class="msg" id="invMsg"></p>
-</form></div>
-
-<!-- Import preview -->
-<div class="modal hide" id="impModal"><div class="card">
-  <h2>Check before importing</h2>
-  <p class="note" id="impSummary"></p>
-  <div class="scroll"><table>
-    <thead><tr><th></th><th>Sheet</th><th>No.</th><th>Date</th><th class="n">kWh</th><th class="n">£</th></tr></thead>
-    <tbody id="impRows"></tbody>
-  </table></div>
-  <div id="impWarn"></div>
-  <label class="row" style="color:var(--ink)"><input type="checkbox" id="impPaid" checked style="width:auto;min-height:0;margin:0"> These have all been paid</label>
-  <div class="row"><button class="pri" id="impGo" type="button">Import ticked rows</button><button id="impCancel" type="button">Cancel</button></div>
-</div></div>
-
-<!-- Settings -->
-<div class="modal hide" id="setModal"><form class="card" id="setForm">
-  <h2>Settings</h2>
-  <p class="note">These are the details printed on your EV charging invoices. Service invoice details are in the Services tab; these are for the EV tab.</p>
-  <label>Your name / business<input id="sFromName"></label>
-  <label style="margin-top:10px">Your address and phone (one per line)<textarea id="sFromLines"></textarea></label>
-  <label style="margin-top:10px">Bill to<input id="sToName"></label>
-  <label style="margin-top:10px">Their address and email (one per line)<textarea id="sToLines"></textarea></label>
-  <div class="grid" style="margin-top:10px">
-    <label>Customer ID<input id="sToId"></label>
-    <label>Usual rate (£/kWh)<input id="sRate" type="number" step="0.001"></label>
-    <label>Terms<input id="sTerms"></label>
-  </div>
-  <label style="margin-top:10px">Contact line at the bottom<input id="sContact"></label>
-  <div class="row"><button class="pri" type="submit">Save settings</button><button type="button" id="sClose">Close</button></div>
-  <p class="msg" id="setMsg"></p>
-  <h2 style="margin-top:22px">Data</h2>
-  <p class="note" id="storeNote"></p>
-  <div class="row"><button type="button" class="pri" id="bkSave">Save a backup</button><button type="button" id="bkLoad">Restore backup</button></div>
-  <label style="margin-top:10px">Backup’s passphrase (only if it’s different from today’s)<input type="password" id="bkPass" autocomplete="off"></label>
-  <h2 style="margin-top:22px">Invoices</h2>
-  <div class="row"><button type="button" id="allPaid">Mark every invoice as paid</button></div>
-  <h2 style="margin-top:22px">Updates</h2>
-  <p class="note">The app updates itself when you open it with signal. Never delete the home-screen icon to update: on an iPhone that deletes the app’s saved data too.</p>
-  <div class="row"><button type="button" id="updBtn">Check for updates</button></div>
-  <h2 style="margin-top:22px">Change passphrase</h2>
-  <div class="grid"><label>New passphrase<input type="password" id="cp1" autocomplete="new-password"></label><label>Again<input type="password" id="cp2" autocomplete="new-password"></label></div>
-  <div class="row"><button type="button" id="cpGo">Change passphrase</button></div>
-  <p class="msg" id="dataMsg"></p>
-  <p class="note ver" id="verSet"></p>
-</form></div>
-
 <input type="file" id="xlsFile" accept=".xlsx,.xls,.xlsm" class="hide">
 <input type="file" id="bkFile" accept=".json" class="hide">
 <input type="file" id="camFile" accept="image/*" class="hide">
-<input type="file" id="ePhotoFile" accept="image/*" class="hide">
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder(),dec=new TextDecoder();
-const APP_VERSION='2.1',APP_DATE='30 Nov 2026';
+const APP_VERSION='3.0',APP_DATE='31 Dec 2026';
 const ITER=600000,LS='ev-invoices-vault';
 const S={tab:(()=>{try{return localStorage.getItem('mb-tab')||'sv'}catch(e){return'sv'}})(),key:null,salt:null,iter:ITER,data:null,env:null,db:null,ref:null,dl:null,editing:null,imp:[]};
 const gbp=n=>{const v=Math.round(n*100)/100;return(v<0?'-£':'£')+Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
 const kwhOf=i=>Math.max(0,Math.round((i.end-i.start)*100)/100);
 const amtOf=i=>Math.round(kwhOf(i)*i.rate*100)/100;
 const pad=n=>String(n).padStart(2,'0');
+const gbp0=n=>(n<0?'-£':'£')+Math.round(Math.abs(n)).toLocaleString('en-GB');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const perLabel=p=>{if(!p)return'–';const[y,m]=p.split('-');return MON[+m-1]+' '+y};
@@ -392,7 +490,7 @@ function persist(){
   }).catch(()=>toast('Could not save. Your phone may be out of space, or this is a private browsing window.','err'));
   return saving;
 }
-function toast(t,cls){const m=$('newMsg');m.textContent=t;m.className='msg '+(cls||'ok');clearTimeout(toast.t);toast.t=setTimeout(()=>{m.textContent=''},6000)}
+function toast(t,cls){const m=$('toast');m.textContent=t;m.className='show'+(cls==='err'?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>{m.className=''},cls==='err'?6000:3500)}
 async function connect(){
   let env=null;
   try{env=await IDB.get(LS)||null}catch(e){}
@@ -404,7 +502,7 @@ async function connect(){
 }
 function showLock(msg){
   $('appView').classList.add('hide');$('lockView').classList.remove('hide');
-  ['invModal','impModal','setModal','svModal','svImpModal','svSetModal'].forEach(i=>$(i).classList.add('hide'));
+  ['invModal','impModal','setModal','evSetModal','svModal','svImpModal','svSetModal'].forEach(i=>$(i).classList.add('hide'));
   $('lockForm').classList.remove('hide');$('pass1').value='';$('pass2').value='';
   const fresh=!S.env;
   $('lockTitle').textContent=fresh?'Set up your private invoices':'MattBooks';
@@ -448,49 +546,64 @@ function render(){
   const stale=(inv.length>0||svInv.length>0)&&(!lb||Date.parse(lb)<newest||Date.now()-Date.parse(lb)>35*86400000);
   $('bkNudge').classList.toggle('hide',!stale);
   $('bkNudgeText').textContent=lb?'Your last backup was '+fmtDate(lb.slice(0,10))+'. Save a fresh copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.':'Your invoices are only on this phone. Save a backup copy to Files or iCloud Drive so nothing is lost if the phone or app is reset.';
-  $('lcdRead').textContent=last?last.end.toFixed(2).padStart(7,'0'):'0000.00';
+  $('lcdRead').textContent=last?last.end.toFixed(2)+' kWh':'–';
   const y=String(new Date().getFullYear());
   $('mYear').textContent=gbp(inv.filter(i=>i.date.startsWith(y)).reduce((s,i)=>s+amtOf(i),0));
   $('mUnpaid').textContent=gbp(inv.filter(i=>i.status!=='paid').reduce((s,i)=>s+amtOf(i),0));
-  $('mLast').textContent=last?last.no+' · '+gbp(amtOf(last)):'–';
-  const d=new Date();
-  $('nStart').value=last?last.end:'';$('nEnd').value='';$('nRate').value=S.data.settings.rate||0.075;
-  $('nPeriod').value=last&&last.period?(()=>{let[yy,mm]=last.period.split('-').map(Number);mm++;if(mm>12){mm=1;yy++}return yy+'-'+pad(mm)})():d.getFullYear()+'-'+pad(d.getMonth()+1);$('nDate').value=today();$('nNo').value=nextNo();
-  calcNew();S.photo=null;$('camOut').classList.add('hide');$('camVal').textContent='';
-  $('list').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+kwhOf(i).toFixed(2)+'</td><td class="n">'+gbp(amtOf(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
+  $('mLast').textContent=last?last.no:'–';
+  const cm=thisMonth(),cur=inv.find(i=>i.period===cm);
+  $('evCurTitle').textContent=fullMonth(cm);
+  if(cur){$('evCurNote').textContent='Invoice '+cur.no+' · '+statusName(cur.status)+' · '+kwhOf(cur).toFixed(2)+' kWh';$('evCurTotal').classList.remove('hide');$('evCurTotal').innerHTML='<span>Invoice total</span><b>'+gbp(amtOf(cur))+'</b>';$('evCurBtn').textContent='Open '+MON[+cm.slice(5)-1]+' invoice';$('evCurBtn').dataset.id=cur.id}
+  else{$('evCurNote').textContent='No invoice yet. Starting one fills in last month’s reading, your rate and the next invoice number. Read the meter from a photo or type it.';$('evCurTotal').classList.add('hide');$('evCurBtn').textContent='Start '+MON[+cm.slice(5)-1]+' invoice';delete $('evCurBtn').dataset.id}
+  $('list').innerHTML=inv.slice().reverse().map(i=>listRow(i.id,perLabel(i.period),'Invoice '+i.no+' · '+kwhOf(i).toFixed(2)+' kWh',gbp(amtOf(i)),i.status)).join('')||'<li class="li empty">No invoices yet.</li>';
   const last12=inv.slice(-12),mx=Math.max(1,...last12.map(kwhOf));
   $('chartCard').classList.toggle('hide',!inv.length);
   renderSv();setTab(S.tab||'sv');
   $('bars').innerHTML=last12.map(i=>'<div class="brow"><span>'+esc(perLabel(i.period))+'</span><i style="width:'+(kwhOf(i)/mx*100).toFixed(1)+'%"></i><span>'+Math.round(kwhOf(i))+' kWh</span></div>').join('');
 }
-function calcNew(){const i={start:+$('nStart').value||0,end:+$('nEnd').value||0,rate:+$('nRate').value||0};$('nCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))+'<small>to invoice</small>'}
-['nStart','nEnd','nRate'].forEach(id=>$(id).addEventListener('input',calcNew));
-$('newForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const i={id:crypto.randomUUID(),no:$('nNo').value.trim(),date:$('nDate').value,period:$('nPeriod').value,start:+$('nStart').value,end:+$('nEnd').value,rate:+$('nRate').value,status:'sent',note:''};
-  if(i.end<=i.start){toast('The new reading should be higher than the previous one.','err');return}
-  if(S.data.invoices.some(x=>x.no===i.no)){toast('Invoice '+i.no+' already exists.','err');return}
-  if(S.photo)i.photo=S.photo;i.savedAt=new Date().toISOString();
-  S.data.invoices.push(i);await persist();render();toast('Saved '+i.no+' — '+gbp(amtOf(i))+'. Tap it below to download the PDF.');
-});
+const statusName=s=>s[0].toUpperCase()+s.slice(1);
+const fullMonth=p=>{const[y,m]=p.split('-');return['January','February','March','April','May','June','July','August','September','October','November','December'][+m-1]+' '+y};
+const listRow=(id,t,s,a,st)=>'<li class="li" data-id="'+esc(id)+'" tabindex="0"><span class="t">'+esc(t)+'</span><span class="a">'+esc(a)+'</span><span class="s">'+esc(s)+'</span><span class="c"><span class="chip '+esc(st)+'">'+esc(statusName(st))+'</span></span></li>';
+function openSheet(id){$(id).classList.remove('hide');const b=$(id).querySelector('.sheet-b');if(b)b.scrollTop=0}
+function closeSheet(id){$(id).classList.add('hide')}
 
-/* ---------- invoice detail ---------- */
-$('list').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openInv(tr.dataset.id)});
-function openInv(id){
-  const i=S.data.invoices.find(x=>x.id===id);if(!i)return;S.editing=id;
-  $('invTitle').textContent='Invoice '+i.no;
-  $('eNo').value=i.no;$('eDate').value=i.date;$('ePeriod').value=i.period;$('eStart').value=i.start;$('eEnd').value=i.end;$('eRate').value=i.rate;$('eStatus').value=i.status;$('eNote').value=i.note||'';
-  $('invMsg').textContent='';calcE();showEPhoto(i);$('invModal').classList.remove('hide');
+/* ---------- EV invoice editor (same flow as Services) ---------- */
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)openInv(li.dataset.id)});
+$('evCurBtn').addEventListener('click',()=>{const id=$('evCurBtn').dataset.id;if(id)openInv(id);else evStart(thisMonth())});
+$('evOtherBtn').addEventListener('click',()=>{const p=$('evOtherMonth').value;if(!p){$('evCurMsg').className='msg err';$('evCurMsg').textContent='Pick a month first.';return}
+  $('evCurMsg').textContent='';const ex=S.data.invoices.find(i=>i.period===p);if(ex){openInv(ex.id);return}evStart(p)});
+function evStart(period){
+  // a new invoice isn't stored until you tap Save
+  const last=sorted().slice(-1)[0];
+  fillE({id:crypto.randomUUID(),isNew:true,no:nextNo(),date:monthEnd(period)>today()?today():monthEnd(period),period,start:last?last.end:0,end:'',rate:S.data.settings.rate||0.075,status:'sent',note:''});
 }
-function showEPhoto(i){const has=!!(i&&i.photo);$('ePhotoWrap').classList.toggle('hide',!has);$('ePhotoAddRow').classList.toggle('hide',has);if(has)$('ePhoto').src='data:image/jpeg;base64,'+i.photo.jpg}
+function openInv(id){const i=S.data.invoices.find(x=>x.id===id);if(i)fillE(i)}
+function fillE(i){
+  S.editing=i.id;S.editPhoto=i.photo||null;
+  $('invTitle').textContent=(i.isNew?'New invoice':'Invoice '+i.no)+' · '+perLabel(i.period);
+  $('eNo').value=i.no;$('eDate').value=i.date;$('ePeriod').value=i.period;$('eStart').value=i.start;$('eEnd').value=i.end;$('eRate').value=i.rate;$('eStatus').value=i.status;$('eNote').value=i.note||'';
+  $('eDel').classList.toggle('hide',!!i.isNew);$('invMsg').textContent='';showEPhoto();calcE();openSheet('invModal');
+}
+function showEPhoto(){const p=S.editPhoto;$('camOut').classList.toggle('hide',!p);$('camBtn').textContent=p?'Retake photo':'Read from photo';
+  if(p){$('camImg').src='data:image/jpeg;base64,'+p.jpg;$('camVal').textContent='Meter photo';$('camMsg').textContent='Printed on the invoice PDF'+(p.taken?' · taken '+fmtDate(p.taken):'')+'.'}}
 function readE(){return{no:$('eNo').value.trim(),date:$('eDate').value,period:$('ePeriod').value,start:+$('eStart').value,end:+$('eEnd').value,rate:+$('eRate').value,status:$('eStatus').value,note:$('eNote').value.trim()}}
-function calcE(){const i=readE();$('eCalc').innerHTML=kwhOf(i).toFixed(2)+' kWh · '+gbp(amtOf(i))}
+function calcE(){const i=readE();$('eKwh').textContent=kwhOf(i).toFixed(2);$('eCalc').textContent=gbp(amtOf(i))}
 ['eStart','eEnd','eRate'].forEach(id=>$(id).addEventListener('input',calcE));
-$('invForm').addEventListener('submit',async e=>{e.preventDefault();const i=S.data.invoices.find(x=>x.id===S.editing);Object.assign(i,readE());await persist();render();$('invMsg').className='msg ok';$('invMsg').textContent='Saved.'});
-$('eClose').addEventListener('click',()=>$('invModal').classList.add('hide'));
+async function evSave(){
+  const v=readE(),m=$('invMsg');m.className='msg err';
+  if(!v.no){m.textContent='Add an invoice number.';return null}
+  if($('eEnd').value===''||v.end<v.start){m.textContent='“Reading now” should be at least the previous reading.';$('eEnd').focus();return null}
+  if(S.data.invoices.some(x=>x.no===v.no&&x.id!==S.editing)){m.textContent='Invoice '+v.no+' already exists.';return null}
+  let i=S.data.invoices.find(x=>x.id===S.editing);
+  if(!i){i={id:S.editing};S.data.invoices.push(i)}
+  Object.assign(i,v,{savedAt:new Date().toISOString()});if(S.editPhoto)i.photo=S.editPhoto;else delete i.photo;
+  m.textContent='';await persist();render();$('eDel').classList.remove('hide');$('invTitle').textContent='Invoice '+i.no+' · '+perLabel(i.period);return i;
+}
+$('invForm').addEventListener('submit',async e=>{e.preventDefault();const i=await evSave();if(i){closeSheet('invModal');toast('Invoice '+i.no+' saved · '+gbp(amtOf(i)))}});
+$('eClose').addEventListener('click',()=>closeSheet('invModal'));
 $('eDel').addEventListener('click',async e=>{
-  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}
-  delete b.dataset.sure;b.textContent='Delete';S.data.invoices=S.data.invoices.filter(x=>x.id!==S.editing);await persist();render();$('invModal').classList.add('hide');
+  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete invoice'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete invoice';S.data.invoices=S.data.invoices.filter(x=>x.id!==S.editing);await persist();render();closeSheet('invModal');toast('Invoice deleted');
 });
 
 /* ---------- files out: share sheet on phones, download elsewhere ---------- */
@@ -573,7 +686,7 @@ async function readXlsx(buf){
 
 /* ---------- PDF invoice ---------- */
 $('ePdf').addEventListener('click',async()=>{
-  const m=$('invMsg');const i={...S.data.invoices.find(x=>x.id===S.editing),...readE()};const st=S.data.settings;
+  const m=$('invMsg');const saved=await evSave();if(!saved)return;const i=saved;const st=S.data.settings;
     const doc=new MiniPdf();const L=20,R=190;let y=24;
   doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(st.fromName||'',L,y);
   doc.setFontSize(26);doc.setTextColor(15,61,62);doc.text('INVOICE',R,y,{align:'right'});doc.setTextColor(20,20,20);
@@ -650,7 +763,7 @@ function showImport(){
   $('setModal').classList.add('hide');$('impModal').classList.remove('hide');
 }
 $('impRows').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=null)S.imp[+k].ok=e.target.checked});
-$('impCancel').addEventListener('click',()=>$('impModal').classList.add('hide'));
+$('impCancel').addEventListener('click',()=>closeSheet('impModal'));
 $('impGo').addEventListener('click',async()=>{
   const paid=$('impPaid').checked;let n=0;
   S.imp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,start:r.start,end:r.end,rate:r.rate,status:paid?'paid':'sent',note:'',savedAt:new Date().toISOString()};
@@ -659,21 +772,24 @@ $('impGo').addEventListener('click',async()=>{
   ['fromName','toName','toId','contact'].forEach(k=>{if(!st[k]&&h[k])st[k]=h[k]});
   ['fromLines','toLines'].forEach(k=>{if(!(st[k]||[]).length&&(h[k]||[]).length)st[k]=h[k]});
   const lastRate=S.imp.filter(r=>r.ok).slice(-1)[0];if(lastRate)st.rate=lastRate.rate;
-  await persist();$('impModal').classList.add('hide');render();toast('Imported '+n+' invoices. Check Settings to see the details picked up for the invoice header.');
+  await persist();closeSheet('impModal');render();toast('Imported '+n+' invoices. Check Invoice details to confirm your header.');
 });
 
 /* ---------- settings ---------- */
-$('setBtn').addEventListener('click',()=>{
+$('evSetBtn').addEventListener('click',()=>{
   const s=S.data.settings;$('sFromName').value=s.fromName||'';$('sFromLines').value=(s.fromLines||[]).join('\n');$('sToName').value=s.toName||'';$('sToLines').value=(s.toLines||[]).join('\n');
-  $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';
-  $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
-  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: tabs renamed Services and EV.';
-  $('setMsg').textContent='';$('dataMsg').textContent='';$('setModal').classList.remove('hide');
+  $('sToId').value=s.toId||'';$('sRate').value=s.rate||'';$('sTerms').value=s.terms||'';$('sContact').value=s.contact||'';$('setMsg').textContent='';openSheet('evSetModal');
 });
-$('sClose').addEventListener('click',()=>$('setModal').classList.add('hide'));
+$('setBtn').addEventListener('click',()=>{
+  $('storeNote').textContent='Your data is saved on this device only, scrambled with your passphrase. To move it to another phone or computer, download a backup here and restore it there. '+(S.data.settings.lastBackup?'Last backup: '+fmtDate(S.data.settings.lastBackup.slice(0,10))+'.':'You haven’t made a backup yet.');
+  $('verSet').textContent='Version '+APP_VERSION+' · '+APP_DATE+'. New in this version: a tidier, consistent layout; Services and EV invoices work the same way; saving closes the invoice.';
+  $('dataMsg').textContent='';openSheet('setModal');
+});
+$('sClose').addEventListener('click',()=>closeSheet('evSetModal'));
+$('appSetClose').addEventListener('click',()=>closeSheet('setModal'));
 $('setForm').addEventListener('submit',async e=>{e.preventDefault();const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   Object.assign(S.data.settings,{fromName:$('sFromName').value.trim(),fromLines:lines('sFromLines'),toName:$('sToName').value.trim(),toLines:lines('sToLines'),toId:$('sToId').value.trim(),rate:+$('sRate').value||0.075,terms:$('sTerms').value.trim(),contact:$('sContact').value.trim()});
-  await persist();render();$('setMsg').className='msg ok';$('setMsg').textContent='Saved.'});
+  await persist();render();closeSheet('evSetModal');toast('EV invoice details saved')});
 async function backup(msgEl){await saving;const env=JSON.stringify(S.env);await save('ev-invoices-backup-'+today()+'.json',env,msgEl);
   if(/msg ok/.test(msgEl.className)){S.data.settings.lastBackup=new Date().toISOString();await persist();render()}}
 $('bkSave').addEventListener('click',()=>backup($('dataMsg')));
@@ -723,30 +839,23 @@ $('camFile').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   $('camOut').classList.remove('hide');$('camVal').textContent='Reading…';$('camMsg').textContent='';
   let p;try{p=await loadPhoto(f)}catch(err){$('camVal').textContent='Couldn’t open that photo';$('camMsg').textContent='Try taking it again.';return}
-  S.photo=p.photo;$('camImg').src=p.src;
+  S.editPhoto=p.photo;$('camImg').src=p.src;$('camBtn').textContent='Retake photo';
   await new Promise(r=>setTimeout(r,30));
   const cv=p.read;const res=readMeter(cv.getContext('2d').getImageData(0,0,cv.width,cv.height));
-  const last=+$('nStart').value||0;
+  const last=+$('eStart').value||0;
   const fits=v=>v>=last&&(!last||v<=last+3000);
   const pick=res.error?null:[res.value,...(res.alts||[])].find(fits);
   if(pick!=null){
-    $('nEnd').value=pick.toFixed(2);calcNew();$('camVal').textContent=pick.toFixed(2)+' kWh';
-    $('camMsg').textContent='Check this matches the photo, then save. Wrong? Just change the reading below.';
+    $('eEnd').value=pick.toFixed(2);calcE();$('camVal').textContent=pick.toFixed(2)+' kWh';
+    $('camMsg').textContent='Read from the photo. Check it matches, or change “Reading now”.';
   }else{
-    $('nEnd').value='';calcNew();
+    $('eEnd').value='';calcE();
     $('camVal').textContent=res.error?'Couldn’t read it':res.value.toFixed(2)+'?';
-    $('camMsg').textContent=(res.error?res.error:'That doesn’t fit with the previous reading ('+last.toFixed(2)+').')+' Type the reading below — the photo will still be kept with the invoice.';
-    $('nEnd').focus();
+    $('camMsg').textContent=(res.error?res.error:'That doesn’t fit with the previous reading ('+last.toFixed(2)+').')+' Type it in “Reading now” — the photo is still kept with the invoice.';
+    $('eEnd').focus();
   }
 });
-$('camDrop').addEventListener('click',()=>{S.photo=null;$('camOut').classList.add('hide')});
-$('ePhotoAdd').addEventListener('click',()=>{$('ePhotoFile').value='';$('ePhotoFile').click()});
-$('ePhotoFile').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;const i=S.data.invoices.find(x=>x.id===S.editing);if(!i)return;
-  try{const p=await loadPhoto(f);i.photo=p.photo;await persist();showEPhoto(i);$('invMsg').className='msg ok';$('invMsg').textContent='Photo added.'}
-  catch(err){$('invMsg').className='msg err';$('invMsg').textContent='Couldn’t open that photo.'}
-});
-$('ePhotoDel').addEventListener('click',async()=>{const i=S.data.invoices.find(x=>x.id===S.editing);if(!i)return;delete i.photo;await persist();showEPhoto(i)});
+$('camDrop').addEventListener('click',()=>{S.editPhoto=null;showEPhoto()});
 
 /* ---------- meter photo reader ----------
    Meter photo reader: finds the backlit LCD, straightens it and reads the 7-segment digits.
@@ -883,6 +992,8 @@ function svNextNo(){let m=0;svD().invoices.forEach(i=>{const n=parseInt(String(i
 const thisMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const monthEnd=p=>{const[y,m]=p.split('-').map(Number);return p+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())};
 const KIND_ORDER={work:0,paye:1,extra:2,deduct:3};
+const nf=n=>(Math.round(n*100)/100).toLocaleString('en-GB');
+const gbpS=n=>Number.isInteger(Math.round(n*100)/100)?(n<0?'-£':'£')+Math.abs(n).toLocaleString('en-GB'):gbp(n);
 const sortLines=ls=>ls.map((l,i)=>[l,i]).sort((a,b)=>(KIND_ORDER[a[0].kind]-KIND_ORDER[b[0].kind])||(a[1]-b[1])).map(x=>x[0]);
 const normCust=s=>String(s||'').trim().replace(/\s+/g,' ');
 
@@ -903,14 +1014,14 @@ function renderSv(){
   const ty=tyOf(thisMonth()),inTy=inv.filter(i=>tyOf(i.period)===ty);
   const tot=svTotals(inTy);
   $('svTyLab').textContent='Tax year '+tyLabel(ty)+' · invoiced so far';
-  $('svTyNet').textContent=gbp(tot.net);$('svDays').textContent=fmtDays(tot.days);$('svFees').textContent=gbp(tot.fees);$('svPaye').textContent=gbp(tot.paye);
+  $('svTyNet').textContent=gbp(tot.net);$('svDays').textContent=fmtDays(tot.days);$('svFees').textContent=gbp0(tot.fees);$('svPaye').textContent=gbp0(tot.paye);
   // this month
   const cm=thisMonth(),cur=inv.find(i=>i.period===cm);
-  $('svCurTitle').textContent=perLabel(cm);
-  if(cur){$('svCurNote').textContent='Invoice '+cur.no+' · '+cur.status[0].toUpperCase()+cur.status.slice(1)+' · '+fmtDays(invDays(cur))+' days';$('svCurTotal').classList.remove('hide');$('svCurTotal').innerHTML=gbp(invTotal(cur))+'<small>invoice total</small>';$('svCurBtn').textContent='Open '+MON[+cm.slice(5)-1]+' invoice';$('svCurBtn').dataset.id=cur.id}
+  $('svCurTitle').textContent=fullMonth(cm);
+  if(cur){$('svCurNote').textContent='Invoice '+cur.no+' · '+statusName(cur.status)+' · '+fmtDays(invDays(cur))+' days';$('svCurTotal').classList.remove('hide');$('svCurTotal').innerHTML='<span>Invoice total</span><b>'+gbp(invTotal(cur))+'</b>';$('svCurBtn').textContent='Open '+MON[+cm.slice(5)-1]+' invoice';$('svCurBtn').dataset.id=cur.id}
   else{$('svCurNote').textContent=sv.settings.diaryUrl&&sv.settings.diaryPin?'No invoice yet. Starting one pulls your days from the Site Diary and adds PAYE.':'No invoice yet. Starting one adds the PAYE line; add the Site Diary link in Invoice details to pull your days in automatically.';$('svCurTotal').classList.add('hide');$('svCurBtn').textContent='Start '+MON[+cm.slice(5)-1]+' invoice';delete $('svCurBtn').dataset.id}
   // list
-  $('svList').innerHTML=inv.slice().reverse().map(i=>'<tr class="click" data-id="'+esc(i.id)+'"><td>'+esc(perLabel(i.period))+(i.kindLabel?' <span class="note">'+esc(i.kindLabel)+'</span>':'')+'</td><td class="hm">'+esc(i.no)+'</td><td class="n">'+fmtDays(invDays(i))+'</td><td class="n">'+gbp(invTotal(i))+'</td><td><span class="chip '+esc(i.status)+'">'+esc(i.status[0].toUpperCase()+i.status.slice(1))+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No invoices yet.</td></tr>';
+  $('svList').innerHTML=inv.slice().reverse().map(i=>listRow(i.id,perLabel(i.period)+(i.kindLabel?' · '+i.kindLabel:''),'Invoice '+i.no+' · '+fmtDays(invDays(i))+' days',gbp(invTotal(i)),i.status)).join('')||'<li class="li empty">No invoices yet.</li>';
   // totals selector
   const tys=[...new Set(inv.map(i=>tyOf(i.period)))].sort((a,b)=>b-a);const sel=$('svTySel'),keep=sel.value;
   sel.innerHTML=tys.map(t=>'<option value="'+t+'">Tax year '+tyLabel(t)+' (6 Apr '+t+' – 5 Apr '+(t+1)+')</option>').join('')+'<option value="all">All time</option>';
@@ -932,51 +1043,56 @@ function renderRep(){
   $('svCust').innerHTML=[...by.values()].sort((a,b)=>b.a-a.a).map(e=>'<tr><td>'+esc(e.c)+'</td><td class="n">'+fmtDays(e.d)+'</td><td class="n">'+gbp(e.a)+'</td></tr>').join('')||'<tr><td colspan="3" class="note">Nothing yet.</td></tr>';
 }
 $('svTySel').addEventListener('change',()=>{S.svTyChosen=true;renderRep()});
-$('svList').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)svOpen(tr.dataset.id)});
+$('svList').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)svOpen(li.dataset.id)});
 $('svCurBtn').addEventListener('click',()=>{const id=$('svCurBtn').dataset.id;if(id)svOpen(id);else svStart(thisMonth())});
 $('svOtherBtn').addEventListener('click',()=>{const p=$('svOtherMonth').value;if(!p){$('svCurMsg').className='msg err';$('svCurMsg').textContent='Pick a month first.';return}
-  const ex=svD().invoices.find(i=>i.period===p&&!i.kindLabel);if(ex){svOpen(ex.id);return}svStart(p)});
+  $('svCurMsg').textContent='';const ex=svD().invoices.find(i=>i.period===p&&!i.kindLabel);if(ex){svOpen(ex.id);return}svStart(p)});
 
 /* ---------- start / open / edit an invoice ---------- */
-async function svStart(period){
-  const sv=svD();const inv={id:crypto.randomUUID(),no:svNextNo(),date:monthEnd(period)>today()?today():monthEnd(period),period,status:'draft',note:'',lines:[],savedAt:new Date().toISOString()};
+function svStart(period){
+  // a new invoice isn't stored until you tap Save
+  const sv=svD();const inv={id:crypto.randomUUID(),isNew:true,no:svNextNo(),date:monthEnd(period)>today()?today():monthEnd(period),period,status:'draft',note:'',lines:[]};
   if(sv.settings.paye)inv.lines.push({id:crypto.randomUUID(),kind:'paye',desc:'PAYE',cust:'',qty:'',unit:-Math.abs(sv.settings.paye)});
-  sv.invoices.push(inv);await persist();renderSv();svOpen(inv.id);
+  svFillSheet(inv);
   if(sv.settings.diaryUrl&&sv.settings.diaryPin)svFill();
 }
-function svOpen(id){
-  const i=svD().invoices.find(x=>x.id===id);if(!i)return;
-  S.svEdit=JSON.parse(JSON.stringify(i));
-  $('svTitle').textContent='Invoice '+i.no+' · '+perLabel(i.period);
+function svOpen(id){const i=svD().invoices.find(x=>x.id===id);if(i)svFillSheet(JSON.parse(JSON.stringify(i)))}
+function svFillSheet(i){
+  S.svEdit=i;S.openLine=null;
+  $('svTitle').textContent=(i.isNew?'New invoice':'Invoice '+i.no)+' · '+perLabel(i.period);
   $('svNo').value=i.no;$('svDate').value=i.date;$('svPeriod').value=i.period;$('svStatus').value=i.status;$('svNote').value=i.note||'';
-  $('svMsg').textContent='';$('svFillMsg').textContent='';drawLines();$('svModal').classList.remove('hide');
+  $('svDel').classList.toggle('hide',!!i.isNew);$('svMsg').textContent='';$('svFillMsg').textContent='';drawLines();openSheet('svModal');
 }
+const lnLabels=l=>{const ded=l.kind==='deduct'||l.kind==='paye';return{ded,qty:l.kind==='work'?'Days':'Qty',unit:ded?'Amount off (£)':l.kind==='work'?'Day rate (£)':'Price (£)',
+  tag:l.kind==='work'?(l.src==='diary'?'From Site Diary':'Work'):l.kind==='paye'?'PAYE':ded?'Deduction':'Materials / extra'}};
+function lnMeta(l){const L=lnLabels(l);const q=l.qty!==''&&l.qty!=null?nf(+l.qty)+(l.kind==='work'?(+l.qty===1?' day':' days'):'')+' × '+gbpS(Math.abs(+l.unit||0)):'';
+  return[l.cust,q||L.tag].filter(Boolean).join(' · ')+(l.note?' · '+l.note:'')+(l.receipt?' · receipt':'')}
 function drawLines(){
   const e=S.svEdit;e.lines=sortLines(e.lines);
-  $('svLines').innerHTML=e.lines.map((l,k)=>{
-    const ded=l.kind==='deduct'||l.kind==='paye';const unitShown=ded?Math.abs(+l.unit||0):l.unit;
-    const tag=l.kind==='work'?(l.src==='diary'?'From Site Diary':'Work'):l.kind==='paye'?'PAYE (taken off)':ded?'Deduction (taken off)':'Materials / extra';
-    return '<div class="ln'+(l.kind==='paye'?' paye':'')+'" data-k="'+k+'">'+
-      '<div class="lt"><label>Description<input data-f="desc" value="'+esc(l.desc)+'"></label></div>'+
-      '<div class="lg"><label>Customer / job<input data-f="cust" list="svCustList" value="'+esc(l.cust)+'"></label>'+
-      '<label>'+(l.kind==='work'?'Days':'Qty')+'<input data-f="qty" type="number" step="0.25" inputmode="decimal" value="'+esc(l.qty)+'"></label>'+
-      '<label>'+(ded?'Amount off £':l.kind==='work'?'Day rate £':'Price £')+'<input data-f="unit" type="number" step="0.01" inputmode="decimal" value="'+esc(unitShown)+'"></label></div>'+
-      '<div class="lf"><span class="tag'+(l.note?' warn':'')+'">'+esc(tag)+(l.note?' · '+esc(l.note):'')+'</span><span class="amt" data-amt>'+gbp(lnAmt(l))+'</span></div>'+
-      '<div class="lf"><span>'+(l.receipt?'<img src="data:image/jpeg;base64,'+l.receipt.jpg+'" alt="Receipt">':'')+'<button type="button" data-act="rc">'+(l.receipt?'Replace receipt':'Add receipt photo')+'</button>'+(l.receipt?' <button type="button" data-act="rcx">Remove receipt</button>':'')+'</span><button type="button" class="danger" data-act="del">Remove line</button></div></div>';
-  }).join('')||'<p class="note">No lines yet.</p>';
+  $('svLines').innerHTML=e.lines.map((l,k)=>{const L=lnLabels(l);const unitShown=L.ded?Math.abs(+l.unit||0):l.unit;const open=S.openLine===l.id;
+    return '<div class="ln'+(l.kind==='paye'?' paye':'')+(open?' open':'')+'" data-k="'+k+'">'+
+      '<button type="button" class="ln-s" data-act="toggle" aria-expanded="'+open+'"><span class="t" data-sum="t">'+esc(l.desc||L.tag)+'</span><span class="a" data-amt>'+gbp(lnAmt(l))+'</span><span class="s'+(l.note?' w':'')+'" data-sum="s">'+esc(lnMeta(l))+'</span></button>'+
+      '<div class="ln-e"><div class="fields">'+
+        '<label class="f full"><span>Description</span><input data-f="desc" value="'+esc(l.desc)+'"></label>'+
+        '<label class="f full"><span>Customer / job</span><input data-f="cust" list="svCustList" value="'+esc(l.cust)+'"></label>'+
+        '<label class="f"><span>'+L.qty+'</span><input data-f="qty" type="number" step="0.25" inputmode="decimal" value="'+esc(l.qty)+'"></label>'+
+        '<label class="f"><span>'+L.unit+'</span><input data-f="unit" type="number" step="0.01" inputmode="decimal" value="'+esc(unitShown)+'"></label></div>'+
+      '<div class="foot"><span>'+(l.receipt?'<img src="data:image/jpeg;base64,'+l.receipt.jpg+'" alt="Receipt">':'')+'<button type="button" class="btn small" data-act="rc">'+(l.receipt?'Replace receipt':'Add receipt')+'</button>'+(l.receipt?' <button type="button" class="textbtn danger" data-act="rcx">Remove</button>':'')+'</span><button type="button" class="btn small danger" data-act="del">Remove line</button></div></div></div>';
+  }).join('')||'<p class="note" style="margin-top:8px">No lines yet. Fill from the Site Diary or add one below.</p>';
   svTotalShow();
 }
-function svTotalShow(){const e=S.svEdit;$('svTotal').innerHTML=gbp(invTotal(e))+'<small>'+fmtDays(invDays(e))+' days · total to invoice</small>'}
+function svTotalShow(){const e=S.svEdit,d=invDays(e);$('svTotal').innerHTML='<span>Total'+(d?' · '+fmtDays(d)+' days':'')+'</span><b>'+gbp(invTotal(e))+'</b>'}
 $('svLines').addEventListener('input',ev=>{
   const box=ev.target.closest('.ln');if(!box||!ev.target.dataset.f)return;const l=S.svEdit.lines[+box.dataset.k],f=ev.target.dataset.f;let v=ev.target.value;
   if(f==='qty')v=v===''?'':+v;
   if(f==='unit'){v=+v||0;if(l.kind==='deduct'||l.kind==='paye')v=-Math.abs(v)}
   l[f]=v;if(f==='qty'||f==='unit'){delete l.amt;if(l.note&&/not charged/i.test(l.note))delete l.note}
-  box.querySelector('[data-amt]').textContent=gbp(lnAmt(l));svTotalShow();
+  box.querySelector('[data-amt]').textContent=gbp(lnAmt(l));box.querySelector('[data-sum=t]').textContent=l.desc||lnLabels(l).tag;box.querySelector('[data-sum=s]').textContent=lnMeta(l);svTotalShow();
 });
 $('svLines').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-act]');if(!b)return;const k=+b.closest('.ln').dataset.k,l=S.svEdit.lines[k];
-  if(b.dataset.act==='del'){S.svEdit.lines.splice(k,1);drawLines()}
+  if(b.dataset.act==='toggle'){S.openLine=S.openLine===l.id?null:l.id;drawLines()}
+  else if(b.dataset.act==='del'){S.svEdit.lines.splice(k,1);drawLines()}
   else if(b.dataset.act==='rcx'){delete l.receipt;drawLines()}
   else if(b.dataset.act==='rc'){S.rcLine=l.id;$('svRcFile').value='';$('svRcFile').click()}
 });
@@ -984,23 +1100,25 @@ $('svRcFile').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;const l=S.svEdit.lines.find(x=>x.id===S.rcLine);if(!l)return;
   try{const p=await loadPhoto(f);l.receipt={jpg:p.photo.jpg,w:p.photo.w,h:p.photo.h};drawLines()}catch(err){$('svMsg').className='msg err';$('svMsg').textContent='Couldn’t open that photo.'}
 });
-const addLine=(kind)=>{const st=svD().settings;const l={id:crypto.randomUUID(),kind,desc:kind==='work'?'Service Fee - ':kind==='deduct'?'':'Materials - ',cust:'',qty:kind==='work'?1:'',unit:kind==='work'?st.dayRate:0};S.svEdit.lines.push(l);drawLines();
+const addLine=(kind)=>{const st=svD().settings;const l={id:crypto.randomUUID(),kind,desc:kind==='work'?'Service Fee - ':kind==='deduct'?'':'Materials - ',cust:'',qty:kind==='work'?1:'',unit:kind==='work'?st.dayRate:0};S.svEdit.lines.push(l);S.openLine=l.id;drawLines();
   const idx=S.svEdit.lines.indexOf(l);const box=$('svLines').querySelector('.ln[data-k="'+idx+'"] input[data-f="desc"]');if(box){box.focus();box.scrollIntoView({block:'center'})}};
 $('svAddWork').addEventListener('click',()=>addLine('work'));$('svAddExtra').addEventListener('click',()=>addLine('extra'));$('svAddDed').addEventListener('click',()=>addLine('deduct'));
-$('svSave').addEventListener('click',()=>svSave(true));
-async function svSave(show){
-  const e=S.svEdit,sv=svD();
+$('svSave').addEventListener('click',async()=>{const e=await svSave();if(e){closeSheet('svModal');toast('Invoice '+e.no+' saved · '+gbp(invTotal(e)))}});
+async function svSave(){
+  const e=S.svEdit,sv=svD(),m=$('svMsg');
   Object.assign(e,{no:$('svNo').value.trim(),date:$('svDate').value,period:$('svPeriod').value||e.period,status:$('svStatus').value,note:$('svNote').value.trim(),savedAt:new Date().toISOString()});
+  if(!e.no){m.className='msg err';m.textContent='Add an invoice number.';return null}
+  if(sv.invoices.some(x=>x.no===e.no&&x.id!==e.id)){m.className='msg err';m.textContent='Invoice '+e.no+' already exists.';return null}
   // remember how diary jobs are named on the invoice, so next month's lines come out the same
   e.lines.filter(l=>l.src==='diary'&&l.key).forEach(l=>{sv.settings.jobLabels[l.key]={desc:l.desc,cust:l.cust}});
-  const ix=sv.invoices.findIndex(x=>x.id===e.id);if(ix>=0)sv.invoices[ix]=JSON.parse(JSON.stringify(e));
-  await persist();renderSv();$('svTitle').textContent='Invoice '+e.no+' · '+perLabel(e.period);
-  if(show){$('svMsg').className='msg ok';$('svMsg').textContent='Saved.'}
+  delete e.isNew;const copy=JSON.parse(JSON.stringify(e));
+  const ix=sv.invoices.findIndex(x=>x.id===e.id);if(ix>=0)sv.invoices[ix]=copy;else sv.invoices.push(copy);
+  m.textContent='';await persist();render();$('svDel').classList.remove('hide');$('svTitle').textContent='Invoice '+e.no+' · '+perLabel(e.period);return e;
 }
-$('svClose').addEventListener('click',()=>{$('svModal').classList.add('hide')});
+$('svClose').addEventListener('click',()=>closeSheet('svModal'));
 $('svDel').addEventListener('click',async ev=>{const b=ev.currentTarget;
-  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}
-  delete b.dataset.sure;b.textContent='Delete';const sv=svD();sv.invoices=sv.invoices.filter(x=>x.id!==S.svEdit.id);await persist();renderSv();$('svModal').classList.add('hide')});
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete invoice'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete invoice';const sv=svD();sv.invoices=sv.invoices.filter(x=>x.id!==S.svEdit.id);await persist();render();closeSheet('svModal');toast('Invoice deleted')});
 
 /* ---------- Site Diary ---------- */
 function splitDiaryDay(text,match){
@@ -1047,20 +1165,20 @@ async function svFill(){
 $('svSetBtn').addEventListener('click',()=>{const s=svD().settings;
   $('ssFromName').value=s.fromName;$('ssFromLines').value=s.fromLines.join('\n');$('ssToName').value=s.toName;$('ssToLines').value=s.toLines.join('\n');
   $('ssTerms').value=s.terms;$('ssRate').value=s.dayRate;$('ssPaye').value=s.paye;$('ssBankName').value=s.bankName;$('ssSort').value=s.sort;$('ssAcc').value=s.acc;$('ssContact').value=s.contact;
-  $('ssDiaryUrl').value=s.diaryUrl;$('ssDiaryPin').value=s.diaryPin;$('ssMsg').textContent='';$('svSetModal').classList.remove('hide')});
-$('ssClose').addEventListener('click',()=>$('svSetModal').classList.add('hide'));
+  $('ssDiaryUrl').value=s.diaryUrl;$('ssDiaryPin').value=s.diaryPin;$('ssMsg').textContent='';openSheet('svSetModal')});
+$('ssClose').addEventListener('click',()=>closeSheet('svSetModal'));
 function readSs(){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   Object.assign(svD().settings,{fromName:$('ssFromName').value.trim(),fromLines:lines('ssFromLines'),toName:$('ssToName').value.trim(),toLines:lines('ssToLines'),terms:$('ssTerms').value.trim(),
     dayRate:+$('ssRate').value||200,paye:+$('ssPaye').value||0,bankName:$('ssBankName').value.trim(),sort:$('ssSort').value.trim(),acc:$('ssAcc').value.trim(),contact:$('ssContact').value.trim(),
     diaryUrl:$('ssDiaryUrl').value.trim(),diaryPin:$('ssDiaryPin').value.trim()})}
-$('svSetForm').addEventListener('submit',async e=>{e.preventDefault();readSs();await persist();renderSv();$('ssMsg').className='msg ok';$('ssMsg').textContent='Saved.'});
+$('svSetForm').addEventListener('submit',async e=>{e.preventDefault();readSs();await persist();render();closeSheet('svSetModal');toast('Services invoice details saved')});
 $('ssTest').addEventListener('click',async()=>{readSs();const m=$('ssMsg');m.className='msg';m.textContent='Testing…';
   try{const d=await diaryFetch(thisMonth());await persist();m.className='msg ok';m.textContent='Connected as '+d.person+'. '+d.days.length+' diary entr'+(d.days.length===1?'y':'ies')+' this month, '+d.projects.length+' jobs.'}
   catch(err){m.className='msg err';m.textContent=err.message}});
 
 /* ---------- PDF ---------- */
 $('svPdf').addEventListener('click',async()=>{
-  await svSave(false);const i=S.svEdit,st=svD().settings,m=$('svMsg');
+  const saved=await svSave();if(!saved)return;const i=S.svEdit,st=svD().settings,m=$('svMsg');
   const doc=new MiniPdf();const L=20,R=190;let y=24;
   doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(st.fromName||'',L,y);
   doc.setFontSize(26);doc.setTextColor(15,61,62);doc.text('INVOICE',R,y,{align:'right'});doc.setTextColor(20,20,20);
@@ -1157,7 +1275,7 @@ const d=at(r,'DESCRIPTION'),cu=at(r,'CUSTOMER'),q=at(r,'QTY'),u=at(r,'UNIT PRICE
   $('svImpModal').classList.remove('hide');
 });
 $('svImpRows').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=null)S.svImp[+k].ok=e.target.checked});
-$('svImpCancel').addEventListener('click',()=>$('svImpModal').classList.add('hide'));
+$('svImpCancel').addEventListener('click',()=>closeSheet('svImpModal'));
 $('svImpGo').addEventListener('click',async()=>{
   const sv=svD(),paid=$('svImpPaid').checked;let n=0;
   S.svImp.filter(r=>r.ok).forEach(r=>{const rec={id:crypto.randomUUID(),no:r.no,date:r.date,period:r.period,kindLabel:r.kindLabel,status:paid?'paid':'sent',note:'',lines:r.lines,savedAt:new Date().toISOString()};
@@ -1165,7 +1283,7 @@ $('svImpGo').addEventListener('click',async()=>{
   const st=sv.settings,h=S.svImpHeader||{};
   ['fromName','toName','sort','acc','bankName','contact'].forEach(k=>{if(!st[k]&&h[k])st[k]=h[k]});
   ['fromLines','toLines'].forEach(k=>{if(!st[k].length&&(h[k]||[]).length)st[k]=h[k]});
-  await persist();$('svImpModal').classList.add('hide');render();$('svCurMsg').className='msg ok';$('svCurMsg').textContent='Imported '+n+' invoices. Check “Edit invoice details” to see what was picked up for the invoice header and bank details.';
+  await persist();closeSheet('svImpModal');render();toast('Imported '+n+' invoices. Check Invoice details to confirm your header and bank details.');
 });
 
 connect();

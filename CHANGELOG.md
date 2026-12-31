@@ -1,5 +1,14 @@
 # MattBooks – version history
 
+## 3.0 – 31 Dec 2026
+- New tidy layout: every box the same height and lined up in two columns; date and month boxes no longer spill over the edge.
+- Services and EV now work the same way: a "This month" card with Start/Open, and the invoice opens as a sheet with Save and Download PDF fixed at the bottom.
+- Saving an invoice closes it automatically and shows a short "saved" message.
+- Invoice lines are compact rows: tap one to edit it.
+- EV meter photo reading now happens inside the invoice.
+- Invoice lists redesigned as clean rows (month, invoice number, amount, status).
+- EV invoice details moved to the EV tab; Settings now holds backup, updates and passphrase.
+
 ## 2.1 – 30 Nov 2026
 - Tabs renamed to Services and EV.
 
